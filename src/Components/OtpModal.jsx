@@ -15,7 +15,7 @@ export default function OtpModal({
     const [otpError, setOtpError] = useState('')
     const [isVerified] = useState(false)
     const [isSubmitting, setIsSubmitting] = useState(false)
-    const [secondsLeft, setSecondsLeft] = useState(105)
+    const [secondsLeft, setSecondsLeft] = useState(90)
     const inputRefs = useRef([])
 
     useEffect(() => {
@@ -105,6 +105,7 @@ export default function OtpModal({
     }
 
     const handleResend = async () => {
+        if (secondsLeft > 0) return
         try {
             await apiRequest('/api/auth/resend-otp', {
                 method: 'POST',
@@ -115,7 +116,7 @@ export default function OtpModal({
                     purpose: 'login',
                 }),
             })
-            setSecondsLeft(105)
+            setSecondsLeft(90)
             setOtpError('')
         } catch (err) {
             setOtpError(err.message)
@@ -239,8 +240,9 @@ export default function OtpModal({
                                 </div>
                                 <button
                                     type="button"
+                                    disabled={secondsLeft > 0}
                                     onClick={handleResend}
-                                    className="text-[#1a3f3a] font-semibold hover:underline cursor-pointer transition"
+                                    className="text-[#1a3f3a] font-semibold hover:underline cursor-pointer disabled:opacity-45 disabled:no-underline disabled:cursor-not-allowed transition"
                                 >
                                     لم يصلك الرمز؟ إعادة الإرسال
                                 </button>

@@ -25,8 +25,8 @@ async function sendGmailOtp(toEmail, code, purpose) {
 
     const subject =
         purpose === 'register'
-            ? 'تفعيل حسابك في نظام إدارة المكتبات — رمز التحقق'
-            : 'رمز التحقق للدخول إلى نظام إدارة المكتبات'
+            ? 'Maktaba - Account Verification Code'
+            : 'Maktaba - Login Verification Code'
 
     const senderName = (process.env.MAIL_FROM_NAME || 'Maktaba').trim()
 
@@ -35,19 +35,16 @@ async function sendGmailOtp(toEmail, code, purpose) {
         to: toEmail,
         subject,
         html: `
-            <div dir="rtl" style="font-family: Tahoma, Arial, sans-serif; max-width: 520px; margin: auto; padding: 24px; border: 1px solid #d6e7e2; border-radius: 14px; background: #f8fbfa;">
-                <h2 style="color: #1a3f3a; margin-top: 0;">نظام إدارة المكتبات</h2>
-                <p style="color: #334155; font-size: 14px; line-height: 1.7;">
-                    رمز التحقق الخاص بك (صالح لمدة 10 دقائق):
+            <div dir="ltr" style="font-family: Arial, sans-serif; max-width: 480px; margin: auto; padding: 24px; border: 1px solid #d6e7e2; border-radius: 14px; background: #f8fbfa; text-align: center;">
+                <h2 style="color: #1a3f3a; margin-top: 0;">Maktaba</h2>
+                <p style="color: #334155; font-size: 14px; line-height: 1.6;">
+                    Your verification code is:
                 </p>
-                <div style="text-align: center; margin: 20px 0;">
-                    <span style="display: inline-block; padding: 12px 28px; font-size: 26px; font-weight: bold; letter-spacing: 6px; color: #ffffff; background: #1a3f3a; border-radius: 10px;">
+                <div style="margin: 20px 0;">
+                    <span style="display: inline-block; padding: 12px 28px; font-size: 28px; font-weight: bold; letter-spacing: 6px; color: #ffffff; background: #1a3f3a; border-radius: 10px;">
                         ${code}
                     </span>
                 </div>
-                <p style="color: #64748b; font-size: 12px;">
-                    إذا لم تطلب هذا الرمز، يمكنك تجاهل هذه الرسالة بأمان.
-                </p>
             </div>
         `,
     })

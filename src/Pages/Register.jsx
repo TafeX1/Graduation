@@ -38,7 +38,7 @@ export default function Register() {
     const [otp, setOtp] = useState(['', '', '', '', '', ''])
     const [otpError, setOtpError] = useState('')
     const [otpVerified, setOtpVerified] = useState(false)
-    const [secondsLeft, setSecondsLeft] = useState(59)
+    const [secondsLeft, setSecondsLeft] = useState(75)
     const otpRefs = useRef([])
 
     useEffect(() => {
@@ -135,7 +135,7 @@ export default function Register() {
                 }),
             })
             setShowPasswordModal(false)
-            setSecondsLeft(59)
+            setSecondsLeft(75)
             setOtp(['', '', '', '', '', ''])
             setOtpError('')
             setOtpVerified(false)
@@ -206,6 +206,7 @@ export default function Register() {
     }
 
     const handleResendRegisterOtp = async () => {
+        if (secondsLeft > 0) return
         try {
             await apiRequest('/api/auth/resend-otp', {
                 method: 'POST',
@@ -216,7 +217,7 @@ export default function Register() {
                     purpose: 'register',
                 }),
             })
-            setSecondsLeft(59)
+            setSecondsLeft(75)
             setOtpError('')
         } catch (err) {
             setOtpError(err.message)
@@ -656,8 +657,9 @@ export default function Register() {
                                     <span>لم يصلك الرمز؟</span>
                                     <button
                                         type="button"
+                                        disabled={secondsLeft > 0}
                                         onClick={handleResendRegisterOtp}
-                                        className="text-[#1a3f3a] font-medium hover:underline cursor-pointer"
+                                        className="text-[#1a3f3a] font-medium hover:underline cursor-pointer disabled:opacity-45 disabled:no-underline disabled:cursor-not-allowed"
                                     >
                                         إعادة إرسال الرمز
                                     </button>

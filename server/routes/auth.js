@@ -77,7 +77,7 @@ router.post('/login', async (req, res) => {
 
     if (!delivery.delivered) {
         return res.status(503).json({
-            error: 'تعذر إرسال رمز التحقق عبر Gmail — يرجى التأكد من إضافة GMAIL_USER و GMAIL_APP_PASSWORD في ملف .env',
+            error: 'تعذر إرسال رمز التحقق حالياً، تأكد من اتصالك بالإنترنت وحاول مرة أخرى',
         })
     }
 
@@ -144,6 +144,23 @@ router.post('/resend-otp', async (req, res) => {
         return res.status(400).json({ error: 'البريد الإلكتروني مطلوب' })
     }
 
+    const latestOtp = db
+        .prepare(
+            `SELECT created_at FROM otp_codes
+             WHERE LOWER(email) = LOWER(?) AND purpose = ? AND used = 0
+             ORDER BY otpID DESC LIMIT 1`
+        )
+        .get(email, purpose)
+
+    if (latestOtp?.created_at) {
+        const createdMs = new Date(`${latestOtp.created_at}Z`).getTime()
+        if (!Number.isNaN(createdMs) && Date.now() - createdMs < 60 * 1000) {
+            return res.status(429).json({
+                error: 'يرجى الانتظار حتى انتهاء العداد قبل إعادة إرسال الرمز',
+            })
+        }
+    }
+
     const code = generateOtpCode()
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString()
 
@@ -168,7 +185,7 @@ router.post('/resend-otp', async (req, res) => {
 
     if (!delivery.delivered) {
         return res.status(503).json({
-            error: 'تعذر إعادة إرسال رمز التحقق عبر Gmail — تأكد من إعدادات ملف .env',
+            error: 'تعذر إعادة إرسال رمز التحقق حالياً، تأكد من اتصالك بالإنترنت وحاول مرة أخرى',
         })
     }
 
@@ -242,7 +259,7 @@ router.post('/register', async (req, res) => {
     if (!delivery.delivered) {
         db.prepare(`DELETE FROM users WHERE usersID = ?`).run(userId)
         return res.status(503).json({
-            error: 'تعذر إرسال رمز التحقق عبر Gmail — تأكد من إضافة GMAIL_USER و GMAIL_APP_PASSWORD في ملف .env',
+            error: 'تعذر إرسال رمز التحقق حالياً، تأكد من اتصالك بالإنترنت وحاول مرة أخرى',
         })
     }
 
