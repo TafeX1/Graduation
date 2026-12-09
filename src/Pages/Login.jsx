@@ -1,7 +1,7 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import libraryBG from '../assets/Library.jpeg'
-import { Landmark, Languages, BookOpen, User, Lock, Eye, EyeOff, HelpCircle, ArrowLeft, UserPlus, Shield, Info, X, Mail, Send } from 'lucide-react'
+import { Landmark, Languages, BookOpen, User, Lock, Eye, EyeOff, HelpCircle, ArrowLeft, UserPlus, Info, X, Mail, Send } from 'lucide-react'
 import { MdOutlineLocalLibrary, MdLockReset } from "react-icons/md";
 import OtpModal from '../Components/OtpModal'
 
@@ -185,21 +185,14 @@ export default function Login() {
                             إنشاء حساب جديد في النظام
                         </span>
                     </div>
-                    {/* زرار حساب مسؤول */}
-                    <div className="grid grid-cols-2 gap-3">
+                    {/* زرار حساب مستخدم */}
+                    <div>
                         <button
                             type="button"
                             onClick={() => navigate('/register', { state: { role: 'user' } })}
-                            className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg bg-teal-50/70 hover:bg-teal-50 border border-teal-100 text-xs font-medium text-[#1a3f3a] cursor-pointer transition">
+                            className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg bg-teal-50/70 hover:bg-teal-50 border border-teal-100 text-xs font-medium text-[#1a3f3a] cursor-pointer transition">
                             <UserPlus className="w-4 h-4" />
                             <span>حساب مستخدم</span>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => navigate('/register', { state: { role: 'admin' } })}
-                            className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg bg-teal-50/70 hover:bg-teal-50 border border-teal-100 text-xs font-medium text-[#1a3f3a] cursor-pointer transition">
-                            <Shield className="w-4 h-4" />
-                            <span>حساب مسؤول</span>
                         </button>
                     </div>
                     {/* تنبيه */}
@@ -285,11 +278,14 @@ export default function Login() {
                         </div>
                     </div>
                 )}
-            <OtpModal
-                isOpen={showOtpModal}
-                onClose={() => setShowOtpModal(false)}
-                email={username.trim()}
-            />
+            {showOtpModal && (
+                <OtpModal
+                    isOpen={showOtpModal}
+                    onClose={() => setShowOtpModal(false)}
+                    email={username.trim()}
+                    role={username.trim().toLowerCase().includes('admin') ? 'admin' : 'user'}
+                />
+            )}
         </div>
     )
 }

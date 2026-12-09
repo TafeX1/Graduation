@@ -1,7 +1,8 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import {
     Activity, ArrowLeft, ArrowLeftRight, Bell, Bookmark, BookOpen, BookPlus, Calendar, CheckCircle2, ChevronDown, Clock, Compass, History, Landmark, LayoutGrid, LogOut, PlusCircle,
-    RotateCw, Search, Settings, Star, ThumbsUp, TrendingUp, UserCheck} from 'lucide-react'
+    RotateCw, Search, Settings, Star, ThumbsUp, TrendingUp, UserCheck
+} from 'lucide-react'
 
 const INITIAL_BOOKS = [
     {
@@ -183,8 +184,8 @@ export default function Dashboard() {
                                     type="button"
                                     onClick={() => setActiveNav(item.id)}
                                     className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium cursor-pointer transition ${isActive
-                                            ? 'bg-[#2c5751] text-white shadow-sm'
-                                            : 'text-white/75 hover:bg-white/10 hover:text-white'
+                                        ? 'bg-[#2c5751] text-white shadow-sm'
+                                        : 'text-white/75 hover:bg-white/10 hover:text-white'
                                         }`}
                                 >
                                     <Icon className="w-4 h-4 shrink-0" />
@@ -389,8 +390,8 @@ export default function Dashboard() {
                                                         type="button"
                                                         onClick={() => handleToggleBookmark(book.id)}
                                                         className={`cursor-pointer transition ${book.bookmarked
-                                                                ? 'text-[#1a3f3a]'
-                                                                : 'text-slate-300 hover:text-slate-500'
+                                                            ? 'text-[#1a3f3a]'
+                                                            : 'text-slate-300 hover:text-slate-500'
                                                             }`}
                                                     >
                                                         <Bookmark

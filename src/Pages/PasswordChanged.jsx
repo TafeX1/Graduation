@@ -1,4 +1,3 @@
-import React from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import libraryBG from '../assets/Library.jpeg'
 import { AlertCircle, ArrowLeft, BookOpen, Check, Clock, Globe, Lock, Mail, Shield, ShieldCheck } from 'lucide-react'

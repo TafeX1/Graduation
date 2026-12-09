@@ -1,25 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import {
-    ArrowLeft,
-    ArrowRight,
-    BookOpen,
-    Calendar,
-    CheckCircle2,
-    Clock,
-    Eye,
-    EyeOff,
-    Languages,
-    Lock,
-    Mail,
-    MailCheck,
-    Pencil,
-    Phone,
-    ShieldCheck,
-    User,
-    UserCheck,
-    X,
-} from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen, Calendar, CheckCircle2, Clock, Eye, EyeOff, Languages, Lock, Mail, MailCheck, Pencil, Phone, ShieldCheck, User, UserCheck, X} from 'lucide-react'
 import { MdLockReset, MdOutlineLocalLibrary } from 'react-icons/md'
 
 function maskEmail(value) {
@@ -61,11 +42,8 @@ export default function Register() {
 
     useEffect(() => {
         if (!showVerifyModal) return
-        setSecondsLeft(59)
-        setOtp(['', '', '', '', '', ''])
-        setOtpError('')
-        setOtpVerified(false)
-        setTimeout(() => otpRefs.current[0]?.focus(), 50)
+        const timer = setTimeout(() => otpRefs.current[0]?.focus(), 50)
+        return () => clearTimeout(timer)
     }, [showVerifyModal])
 
     useEffect(() => {
@@ -144,6 +122,10 @@ export default function Register() {
         }
         setPasswordError('')
         setShowPasswordModal(false)
+        setSecondsLeft(59)
+        setOtp(['', '', '', '', '', ''])
+        setOtpError('')
+        setOtpVerified(false)
         setShowVerifyModal(true)
     }
 

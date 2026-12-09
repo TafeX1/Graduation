@@ -1,0 +1,453 @@
+import { useState } from 'react'
+import libraryBG from '../../assets/Library.jpeg'
+import BooksManagement from './BooksManagement'
+import UsersManagement from './UsersManagement'
+import BorrowingManagement from './BorrowingManagement'
+import AdminSettings from './AdminSettings'
+import {
+    AlertTriangle,
+    ArrowLeft,
+    ArrowLeftRight,
+    Bell,
+    BookmarkCheck,
+    BookOpen,
+    Calendar,
+    Landmark,
+    LayoutGrid,
+    LogOut,
+    PlusSquare,
+    RefreshCw,
+    Settings,
+    UserPlus,
+    Users,
+} from 'lucide-react'
+import { MdOutlineLocalLibrary } from 'react-icons/md'
+
+const ADMIN_NAV_ITEMS = [
+    { id: 'dashboard', label: 'الرئيسية', icon: LayoutGrid },
+    { id: 'books', label: 'إدارة الكتب والتصنيفات', icon: BookOpen },
+    { id: 'users', label: 'إدارة المستخدمين', icon: Users },
+    { id: 'borrowing', label: 'إدارة الإعارة والإرجاع وسجل العمليات', icon: RefreshCw },
+    { id: 'settings', label: 'الإعدادات', icon: Settings },
+]
+
+const RECENT_OPERATIONS = [
+    {
+        id: 1,
+        type: 'إعارة',
+        user: 'عمر وليد الشمري',
+        book: 'مقدمة في هندسة البرمجيات والنظم',
+        time: 'اليوم 10:45 ص',
+    },
+    {
+        id: 2,
+        type: 'إرجاع',
+        user: 'سارة فهد القحطاني',
+        book: 'تاريخ الحضارة الإسلامية الموثق',
+        time: 'اليوم 09:20 ص',
+    },
+    {
+        id: 3,
+        type: 'إعارة',
+        user: 'عبد الله يوسف الناصر',
+        book: 'خوارزميات وهياكل البيانات الحديثة',
+        time: 'أمس 04:15 م',
+    },
+    {
+        id: 4,
+        type: 'إرجاع',
+        user: 'مريم أحمد السالم',
+        book: 'أصول البحث العلمي الأكاديمي',
+        time: 'أمس 01:30 م',
+    },
+    {
+        id: 5,
+        type: 'إعارة',
+        user: 'خالد إبراهيم العتيبي',
+        book: 'قواعد البيانات العلائقية المتقدمة',
+        time: '22 شعبان 11:00 ص',
+    },
+]
+
+const HEADER_TITLES = {
+    dashboard: 'نظام إدارة المكتبات - لوحة تحكم المسؤول',
+    books: 'نظام إدارة المكتبات - لوحة تحكم المسؤول',
+    users: 'نظام إدارة المكتبات - لوحة تحكم المسؤول',
+    borrowing: 'الرئيسية / إدارة الإعارة والإرجاع',
+    settings: 'الرئيسية / الإعدادات',
+}
+
+export default function AdminDashboard() {
+    const [activeNav, setActiveNav] = useState('dashboard')
+
+    const handleLogout = () => {
+        sessionStorage.removeItem('library_user')
+        window.location.href = '/'
+    }
+
+    return (
+        <div dir="rtl" className="min-h-screen bg-[#edfdf8] text-[#101e1b]">
+            {/* القائمة الجانبية الثابتة (يمين) */}
+            <aside className="hidden lg:flex fixed right-0 top-0 h-full w-72 bg-white z-50 flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+                <div className="flex flex-col">
+                    <div className="p-6 flex items-center gap-4">
+                        <div className="w-11 h-11 rounded-lg bg-[#234b4a] text-white flex items-center justify-center shrink-0">
+                            <MdOutlineLocalLibrary className="w-6 h-6" />
+                        </div>
+                        <div className="flex flex-col text-right">
+                            <span className="text-[15px] leading-6 text-[#101e1b] font-semibold">
+                                نظام إدارة المكتبات
+                            </span>
+                            <span className="text-[11px] leading-4 text-[#414848]">
+                                لوحة تحكم المسؤول
+                            </span>
+                        </div>
+                    </div>
+
+                    <nav className="flex flex-col gap-1 px-4 mt-2">
+                        {ADMIN_NAV_ITEMS.map((item) => {
+                            const Icon = item.icon
+                            const isActive = activeNav === item.id
+                            return (
+                                <button
+                                    key={item.id}
+                                    type="button"
+                                    onClick={() => setActiveNav(item.id)}
+                                    className={`flex items-center gap-4 px-4 py-2.5 rounded-lg text-[13px] font-medium transition-all text-right cursor-pointer ${
+                                        isActive
+                                            ? 'bg-[#234b4a] text-white shadow-sm font-semibold'
+                                            : 'text-[#414848] hover:bg-[#dcece7] hover:text-[#101e1b]'
+                                    }`}
+                                >
+                                    <Icon className="w-5 h-5 shrink-0" />
+                                    <span>{item.label}</span>
+                                </button>
+                            )
+                        })}
+                    </nav>
+                </div>
+
+                <div className="p-4">
+                    <button
+                        type="button"
+                        onClick={handleLogout}
+                        className="w-full flex items-center gap-4 px-4 py-2.5 rounded-lg text-[#ba1a1a] hover:bg-[#ffdad6] hover:text-[#93000a] text-[13px] font-medium transition-all cursor-pointer"
+                    >
+                        <LogOut className="w-5 h-5 shrink-0" />
+                        <span>تسجيل الخروج</span>
+                    </button>
+                </div>
+            </aside>
+
+            {/* المحتوى الرئيسي */}
+            <div className="lg:pr-72">
+                <header className="fixed top-0 right-0 lg:right-72 left-0 z-40 bg-white/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+                    <div className="h-16 w-full px-6 flex items-center justify-between">
+                        <div className="flex items-center gap-2 text-right">
+                            <span className="text-[15px] font-semibold text-[#101e1b]">
+                                {HEADER_TITLES[activeNav]}
+                            </span>
+                        </div>
+
+                        <div className="flex items-center gap-6">
+                            <button
+                                type="button"
+                                className="relative p-1.5 text-[#414848] hover:text-[#101e1b] transition-colors flex items-center justify-center cursor-pointer"
+                            >
+                                <Bell className="w-5 h-5" />
+                                <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-[#ba1a1a] rounded-full ring-2 ring-white" />
+                            </button>
+
+                            <div className="flex items-center gap-3">
+                                <div className="flex flex-col text-left">
+                                    <span className="text-[13px] font-medium text-[#101e1b]">
+                                        أ. د. عبد الرحمن المنصور
+                                    </span>
+                                    <span className="text-[11px] text-[#414848]">
+                                        مسؤول النظام الرئيسي
+                                    </span>
+                                </div>
+                                <div className="w-9 h-9 rounded-full bg-[#b3ebe1] text-[#366c65] text-xs font-bold flex items-center justify-center shrink-0">
+                                    ع.م
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </header>
+
+                <main className="relative pt-16 bg-[#edfdf8] min-h-screen">
+                    {activeNav === 'books' && (
+                        <BooksManagement onNavigateHome={() => setActiveNav('dashboard')} />
+                    )}
+                    {activeNav === 'users' && (
+                        <UsersManagement onNavigateHome={() => setActiveNav('dashboard')} />
+                    )}
+                    {activeNav === 'borrowing' && <BorrowingManagement />}
+                    {activeNav === 'settings' && (
+                        <AdminSettings onNavigateHome={() => setActiveNav('dashboard')} />
+                    )}
+                    {activeNav === 'dashboard' && (
+                        <div className="flex flex-col w-full p-6 gap-10">
+                            {/* 1. بانر ترحيبي أنيق */}
+                            <div className="relative overflow-hidden rounded-xl bg-[#234b4a] text-white shadow-sm">
+                                <div
+                                    className="absolute inset-0 bg-cover bg-center mix-blend-multiply opacity-25"
+                                    style={{ backgroundImage: `url(${libraryBG})` }}
+                                />
+                                <div className="absolute inset-0 bg-gradient-to-l from-[#073434] via-[#234b4a]/95 to-[#234b4a]/85" />
+                                <div className="relative z-10 p-8 sm:p-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                                    <div className="flex flex-col gap-1.5 text-right max-w-2xl">
+                                        <div className="inline-flex items-center gap-2 self-start px-4 py-1 rounded-full bg-[#b3ebe1]/20 text-[#b3ebe1] mb-1 backdrop-blur-sm">
+                                            <Calendar className="w-3.5 h-3.5" />
+                                            <span className="text-[11px] font-medium">
+                                                اليوم: الثلاثاء، 24 شعبان 1446 هـ | الفصل الدراسي الثاني
+                                            </span>
+                                        </div>
+                                        <h1 className="text-[28px] sm:text-[32px] leading-[1.4] font-semibold text-white tracking-tight">
+                                            مرحبًا بك في لوحة تحكم المكتبة
+                                        </h1>
+                                        <p className="text-[15px] leading-relaxed text-[#a5cecd]">
+                                            يمكنك من هنا إدارة جميع جوانب النظام بسهولة وكفاءة ومتابعة النشاط الأكاديمي اليومي.
+                                        </p>
+                                    </div>
+
+                                    <div className="flex items-center gap-3 self-start md:self-auto bg-white/10 backdrop-blur-md px-6 py-4 rounded-lg">
+                                        <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white shrink-0">
+                                            <Landmark className="w-5 h-5" />
+                                        </div>
+                                        <div className="flex flex-col text-right">
+                                            <span className="text-[13px] font-medium text-white">
+                                                المكتبة المركزية العامة
+                                            </span>
+                                            <span className="text-[11px] text-[#a5cecd]">
+                                                عمادة شؤون المكتبات
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* 2. بطاقات الإحصائيات الأربع */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                                <div className="bg-white rounded-xl p-6 shadow-sm flex flex-col gap-4 justify-between hover:shadow-md transition-shadow">
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-[13px] font-medium text-[#414848]">
+                                            إجمالي الكتب
+                                        </span>
+                                        <div className="w-10 h-10 rounded-lg bg-[#b3ebe1] text-[#366c65] flex items-center justify-center">
+                                            <BookOpen className="w-5 h-5" />
+                                        </div>
+                                    </div>
+                                    <div className="flex flex-col text-right">
+                                        <span className="text-[32px] leading-[1.3] text-[#101e1b] font-semibold">
+                                            12,450
+                                        </span>
+                                        <span className="text-[11px] text-[#414848] mt-1">
+                                            كتاب مسجل ومفهرس
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div className="bg-white rounded-xl p-6 shadow-sm flex flex-col gap-4 justify-between hover:shadow-md transition-shadow">
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-[13px] font-medium text-[#414848]">
+                                            المستخدمون المسجلون
+                                        </span>
+                                        <div className="w-10 h-10 rounded-lg bg-[#dcece7] text-[#316760] flex items-center justify-center">
+                                            <Users className="w-5 h-5" />
+                                        </div>
+                                    </div>
+                                    <div className="flex flex-col text-right">
+                                        <span className="text-[32px] leading-[1.3] text-[#101e1b] font-semibold">
+                                            3,820
+                                        </span>
+                                        <span className="text-[11px] text-[#414848] mt-1">
+                                            مستفيد نشط بالمنظومة
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div className="bg-white rounded-xl p-6 shadow-sm flex flex-col gap-4 justify-between hover:shadow-md transition-shadow">
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-[13px] font-medium text-[#414848]">
+                                            الكتب المستعارة حاليًا
+                                        </span>
+                                        <div className="w-10 h-10 rounded-lg bg-[#dcece7] text-[#073434] flex items-center justify-center">
+                                            <BookmarkCheck className="w-5 h-5" />
+                                        </div>
+                                    </div>
+                                    <div className="flex flex-col text-right">
+                                        <span className="text-[32px] leading-[1.3] text-[#101e1b] font-semibold">
+                                            418
+                                        </span>
+                                        <span className="text-[11px] text-[#414848] mt-1">
+                                            عملية إعارة سارية
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div className="bg-white rounded-xl p-6 shadow-sm flex flex-col gap-4 justify-between hover:shadow-md transition-shadow">
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-[13px] font-medium text-[#414848]">
+                                            الكتب المتأخرة في الإرجاع
+                                        </span>
+                                        <div className="w-10 h-10 rounded-lg bg-[#ffdad6] text-[#ba1a1a] flex items-center justify-center">
+                                            <AlertTriangle className="w-5 h-5" />
+                                        </div>
+                                    </div>
+                                    <div className="flex flex-col text-right">
+                                        <span className="text-[32px] leading-[1.3] text-[#ba1a1a] font-semibold">
+                                            19
+                                        </span>
+                                        <span className="text-[11px] text-[#ba1a1a] mt-1">
+                                            كتاب تجاوز فترة الإعارة
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* 3. قسم الإجراءات السريعة */}
+                            <div className="flex flex-col gap-4">
+                                <div className="flex flex-col text-right">
+                                    <h2 className="text-[20px] font-medium text-[#101e1b]">إجراءات سريعة</h2>
+                                    <p className="text-[13px] text-[#414848]">
+                                        الوصول المباشر للعمليات الأكثر تكراراً وإنجاز المهام فورياً
+                                    </p>
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveNav('books')}
+                                        className="group bg-white p-6 rounded-xl shadow-sm hover:shadow-md hover:bg-[#e7f7f2] transition-all flex items-start gap-4 text-right cursor-pointer"
+                                    >
+                                        <div className="w-12 h-12 rounded-lg bg-[#234b4a] text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                                            <PlusSquare className="w-6 h-6" />
+                                        </div>
+                                        <div className="flex flex-col gap-1">
+                                            <span className="text-[15px] font-semibold text-[#101e1b] group-hover:text-[#073434] transition-colors">
+                                                إضافة كتاب
+                                            </span>
+                                            <span className="text-[13px] text-[#414848]">
+                                                تسجيل كتاب جديد وتعيين التصنيف والرقم المعياري
+                                            </span>
+                                        </div>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveNav('users')}
+                                        className="group bg-white p-6 rounded-xl shadow-sm hover:shadow-md hover:bg-[#e7f7f2] transition-all flex items-start gap-4 text-right cursor-pointer"
+                                    >
+                                        <div className="w-12 h-12 rounded-lg bg-[#b3ebe1] text-[#366c65] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                                            <UserPlus className="w-6 h-6" />
+                                        </div>
+                                        <div className="flex flex-col gap-1">
+                                            <span className="text-[15px] font-semibold text-[#101e1b] group-hover:text-[#073434] transition-colors">
+                                                إضافة مستخدم
+                                            </span>
+                                            <span className="text-[13px] text-[#414848]">
+                                                إنشاء حساب طالب أو باحث جديد في المنظومة
+                                            </span>
+                                        </div>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveNav('borrowing')}
+                                        className="group bg-white p-6 rounded-xl shadow-sm hover:shadow-md hover:bg-[#e7f7f2] transition-all flex items-start gap-4 text-right cursor-pointer"
+                                    >
+                                        <div className="w-12 h-12 rounded-lg bg-[#dcece7] text-[#073434] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                                            <ArrowLeftRight className="w-6 h-6" />
+                                        </div>
+                                        <div className="flex flex-col gap-1">
+                                            <span className="text-[15px] font-semibold text-[#101e1b] group-hover:text-[#073434] transition-colors">
+                                                تسجيل عملية إعارة
+                                            </span>
+                                            <span className="text-[13px] text-[#414848]">
+                                                إتمام إعارة كتاب لمستفيد وتحديد موعد الإرجاع
+                                            </span>
+                                        </div>
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* 4. جدول آخر العمليات */}
+                            <div className="bg-white rounded-xl shadow-sm flex flex-col overflow-hidden">
+                                <div className="p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                                    <div className="flex flex-col text-right">
+                                        <h2 className="text-[20px] font-medium text-[#101e1b]">آخر العمليات</h2>
+                                        <p className="text-[13px] text-[#414848]">
+                                            أحدث حركات الاستعارة واسترجاع الكتب في المكتبة
+                                        </p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveNav('borrowing')}
+                                        className="inline-flex items-center gap-1 text-[13px] font-medium text-[#073434] hover:text-[#316760] transition-colors cursor-pointer"
+                                    >
+                                        <span>عرض الكل</span>
+                                        <ArrowLeft className="w-4 h-4" />
+                                    </button>
+                                </div>
+
+                                <div className="w-full overflow-x-auto">
+                                    <table className="w-full text-right border-collapse">
+                                        <thead>
+                                            <tr className="bg-[#e7f7f2] text-[#414848] text-[13px]">
+                                                <th className="py-4 px-6 font-medium">نوع العملية</th>
+                                                <th className="py-4 px-6 font-medium">اسم المستخدم</th>
+                                                <th className="py-4 px-6 font-medium">اسم الكتاب</th>
+                                                <th className="py-4 px-6 font-medium">التاريخ والوقت</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-[#e1f1ec] text-[13px] text-[#101e1b]">
+                                            {RECENT_OPERATIONS.map((op) => {
+                                                const isBorrow = op.type === 'إعارة'
+                                                return (
+                                                    <tr
+                                                        key={op.id}
+                                                        className="hover:bg-[#e1f1ec]/50 transition-colors"
+                                                    >
+                                                        <td className="py-4 px-6 whitespace-nowrap">
+                                                            <span
+                                                                className={`inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[11px] font-medium ${
+                                                                    isBorrow
+                                                                        ? 'bg-[#dcece7] text-[#073434]'
+                                                                        : 'bg-[#b3ebe1] text-[#366c65]'
+                                                                }`}
+                                                            >
+                                                                <span
+                                                                    className={`w-1.5 h-1.5 rounded-full ${
+                                                                        isBorrow ? 'bg-[#073434]' : 'bg-[#316760]'
+                                                                    }`}
+                                                                />
+                                                                {op.type}
+                                                            </span>
+                                                        </td>
+                                                        <td className="py-4 px-6 font-medium text-[#101e1b] whitespace-nowrap">
+                                                            {op.user}
+                                                        </td>
+                                                        <td className="py-4 px-6 text-[#414848]">{op.book}</td>
+                                                        <td className="py-4 px-6 text-[#414848] whitespace-nowrap text-[11px]">
+                                                            {op.time}
+                                                        </td>
+                                                    </tr>
+                                                )
+                                            })}
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div className="py-4 px-6 bg-white flex items-center justify-between text-[#414848] text-[11px]">
+                                    <span>عرض 5 من أصل 418 عملية نشطة</span>
+                                    <span className="text-[#316760] font-medium">سجل العمليات محدث تلقائيًا</span>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </main>
+            </div>
+        </div>
+    )
+}

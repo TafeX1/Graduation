@@ -1,20 +1,17 @@
-import React, { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Lock, Mail, MailCheck, ShieldCheck, X } from 'lucide-react'
 
-export default function OtpModal({ isOpen, onClose, email }) {
+export default function OtpModal({ isOpen, onClose, email, role = 'user' }) {
     const [otp, setOtp] = useState(['', '', '', '', '', ''])
     const [otpError, setOtpError] = useState('')
-    const [isVerified, setIsVerified] = useState(false)
+    const [isVerified] = useState(false)
     const [secondsLeft, setSecondsLeft] = useState(105)
     const inputRefs = useRef([])
 
     useEffect(() => {
         if (!isOpen) return
-        setSecondsLeft(105)
-        setOtp(['', '', '', '', '', ''])
-        setOtpError('')
-        setIsVerified(false)
-        setTimeout(() => inputRefs.current[0]?.focus(), 50)
+        const timer = setTimeout(() => inputRefs.current[0]?.focus(), 50)
+        return () => clearTimeout(timer)
     }, [isOpen])
 
     useEffect(() => {
@@ -77,10 +74,10 @@ export default function OtpModal({ isOpen, onClose, email }) {
         const displayName = email?.includes('@') ? email.split('@')[0] : email
         sessionStorage.setItem(
             'library_user',
-            JSON.stringify({ email, name: displayName || 'عمر وليد', role: 'user' })
+            JSON.stringify({ email, name: displayName || 'عمر وليد', role })
         )
         onClose()
-        window.location.href = '/portal.html'
+        window.location.href = role === 'admin' ? '/admin.html' : '/portal.html'
     }
 
     return (
