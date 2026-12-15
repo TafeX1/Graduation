@@ -15,11 +15,13 @@ import {
     Landmark,
     LayoutGrid,
     LogOut,
+    Menu,
     PlusSquare,
     RefreshCw,
     Settings,
     UserPlus,
     Users,
+    X,
 } from 'lucide-react'
 import { MdOutlineLocalLibrary } from 'react-icons/md'
 
@@ -77,8 +79,23 @@ const HEADER_TITLES = {
     settings: 'الرئيسية / الإعدادات',
 }
 
+const INITIAL_ADMIN_NOTIFICATIONS = [
+    { id: 1, title: '19 كتاباً متأخراً عن موعد الإرجاع', time: 'منذ 15 دقيقة', unread: true, target: 'borrowing' },
+    { id: 2, title: 'تم تسجيل 3 مستخدمين جدد اليوم', time: 'منذ ساعة', unread: true, target: 'users' },
+    { id: 3, title: 'نسخ محدودة من كتاب أساسيات قواعد البيانات', time: 'اليوم 09:00 ص', unread: false, target: 'books' },
+]
+
 export default function AdminDashboard() {
     const [activeNav, setActiveNav] = useState('dashboard')
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+    const [showNotifications, setShowNotifications] = useState(false)
+    const [notifications, setNotifications] = useState(INITIAL_ADMIN_NOTIFICATIONS)
+
+    const unreadCount = notifications.filter((n) => n.unread).length
+
+    const handleMarkAllRead = () => {
+        setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })))
+    }
 
     const handleLogout = () => {
         sessionStorage.removeItem('library_user')
@@ -87,6 +104,80 @@ export default function AdminDashboard() {
 
     return (
         <div dir="rtl" className="min-h-screen bg-[#edfdf8] text-[#101e1b]">
+            {/* قائمة الجوال الجانبية */}
+            {mobileMenuOpen && (
+                <div
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="lg:hidden fixed inset-0 z-50 bg-black/30 backdrop-blur-[1px] flex"
+                >
+                    <aside
+                        onClick={(e) => e.stopPropagation()}
+                        className="w-72 max-w-[85vw] h-full bg-white flex flex-col justify-between shadow-xl"
+                    >
+                        <div className="flex flex-col">
+                            <div className="p-6 flex items-center justify-between">
+                                <div className="flex items-center gap-3">
+                                    <div className="w-10 h-10 rounded-lg bg-[#234b4a] text-white flex items-center justify-center shrink-0">
+                                        <MdOutlineLocalLibrary className="w-5 h-5" />
+                                    </div>
+                                    <div className="flex flex-col text-right">
+                                        <span className="text-[14px] font-semibold text-[#101e1b]">
+                                            نظام إدارة المكتبات
+                                        </span>
+                                        <span className="text-[11px] text-[#414848]">
+                                            لوحة تحكم المسؤول
+                                        </span>
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setMobileMenuOpen(false)}
+                                    className="p-1.5 rounded-lg text-[#414848] hover:bg-[#dcece7] cursor-pointer"
+                                >
+                                    <X className="w-5 h-5" />
+                                </button>
+                            </div>
+
+                            <nav className="flex flex-col gap-1 px-4 mt-2">
+                                {ADMIN_NAV_ITEMS.map((item) => {
+                                    const Icon = item.icon
+                                    const isActive = activeNav === item.id
+                                    return (
+                                        <button
+                                            key={item.id}
+                                            type="button"
+                                            onClick={() => {
+                                                setActiveNav(item.id)
+                                                setMobileMenuOpen(false)
+                                            }}
+                                            className={`flex items-center gap-4 px-4 py-2.5 rounded-lg text-[13px] font-medium transition-all text-right cursor-pointer ${
+                                                isActive
+                                                    ? 'bg-[#234b4a] text-white shadow-sm font-semibold'
+                                                    : 'text-[#414848] hover:bg-[#dcece7] hover:text-[#101e1b]'
+                                            }`}
+                                        >
+                                            <Icon className="w-5 h-5 shrink-0" />
+                                            <span>{item.label}</span>
+                                        </button>
+                                    )
+                                })}
+                            </nav>
+                        </div>
+
+                        <div className="p-4">
+                            <button
+                                type="button"
+                                onClick={handleLogout}
+                                className="w-full flex items-center gap-4 px-4 py-2.5 rounded-lg text-[#ba1a1a] hover:bg-[#ffdad6] hover:text-[#93000a] text-[13px] font-medium transition-all cursor-pointer"
+                            >
+                                <LogOut className="w-5 h-5 shrink-0" />
+                                <span>تسجيل الخروج</span>
+                            </button>
+                        </div>
+                    </aside>
+                </div>
+            )}
+
             {/* القائمة الجانبية الثابتة (يمين) */}
             <aside className="hidden lg:flex fixed right-0 top-0 h-full w-72 bg-white z-50 flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
                 <div className="flex flex-col">
@@ -142,21 +233,81 @@ export default function AdminDashboard() {
             {/* المحتوى الرئيسي */}
             <div className="lg:pr-72">
                 <header className="fixed top-0 right-0 lg:right-72 left-0 z-40 bg-white/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
-                    <div className="h-16 w-full px-6 flex items-center justify-between">
-                        <div className="flex items-center gap-2 text-right">
-                            <span className="text-[15px] font-semibold text-[#101e1b]">
+                    <div className="h-16 w-full px-4 sm:px-6 flex items-center justify-between">
+                        <div className="flex items-center gap-3 text-right">
+                            <button
+                                type="button"
+                                onClick={() => setMobileMenuOpen(true)}
+                                aria-label="فتح القائمة"
+                                className="lg:hidden p-2 rounded-lg text-[#414848] hover:bg-[#dcece7] hover:text-[#101e1b] cursor-pointer"
+                            >
+                                <Menu className="w-5 h-5" />
+                            </button>
+                            <span className="text-[14px] sm:text-[15px] font-semibold text-[#101e1b] truncate">
                                 {HEADER_TITLES[activeNav]}
                             </span>
                         </div>
 
-                        <div className="flex items-center gap-6">
-                            <button
-                                type="button"
-                                className="relative p-1.5 text-[#414848] hover:text-[#101e1b] transition-colors flex items-center justify-center cursor-pointer"
-                            >
-                                <Bell className="w-5 h-5" />
-                                <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-[#ba1a1a] rounded-full ring-2 ring-white" />
-                            </button>
+                        <div className="flex items-center gap-4 sm:gap-6">
+                            <div className="relative">
+                                <button
+                                    type="button"
+                                    aria-label="الإشعارات"
+                                    onClick={() => setShowNotifications((prev) => !prev)}
+                                    className="relative p-1.5 text-[#414848] hover:text-[#101e1b] transition-colors flex items-center justify-center cursor-pointer"
+                                >
+                                    <Bell className="w-5 h-5" />
+                                    {unreadCount > 0 && (
+                                        <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-[#ba1a1a] rounded-full ring-2 ring-white" />
+                                    )}
+                                </button>
+
+                                {showNotifications && (
+                                    <div className="absolute left-0 mt-2 w-80 bg-white border border-[#dcece7] rounded-xl shadow-lg p-3 z-50 space-y-2 text-right">
+                                        <div className="flex items-center justify-between pb-2 border-b border-[#e7f7f2]">
+                                            <span className="text-[13px] font-semibold text-[#101e1b]">
+                                                إشعارات النظام
+                                            </span>
+                                            {unreadCount > 0 && (
+                                                <button
+                                                    type="button"
+                                                    onClick={handleMarkAllRead}
+                                                    className="text-[11px] font-medium text-[#234b4a] hover:underline cursor-pointer"
+                                                >
+                                                    تحديد الكل كمقروء
+                                                </button>
+                                            )}
+                                        </div>
+                                        <div className="space-y-1.5">
+                                            {notifications.map((item) => (
+                                                <button
+                                                    key={item.id}
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setNotifications((prev) =>
+                                                            prev.map((n) =>
+                                                                n.id === item.id ? { ...n, unread: false } : n
+                                                            )
+                                                        )
+                                                        setActiveNav(item.target)
+                                                        setShowNotifications(false)
+                                                    }}
+                                                    className={`w-full text-right p-2.5 rounded-lg text-[12px] transition-colors cursor-pointer ${
+                                                        item.unread
+                                                            ? 'bg-[#e7f7f2] font-medium text-[#101e1b]'
+                                                            : 'text-[#414848] hover:bg-[#f4fbf8]'
+                                                    }`}
+                                                >
+                                                    <div>{item.title}</div>
+                                                    <div className="text-[11px] text-[#414848] mt-0.5">
+                                                        {item.time}
+                                                    </div>
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
 
                             <div className="flex items-center gap-3">
                                 <div className="flex flex-col text-left">

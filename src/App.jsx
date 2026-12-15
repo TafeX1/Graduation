@@ -12,6 +12,7 @@ export default function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/password-changed" element={<PasswordChanged />} />
         <Route path="/account-activated" element={<AccountActivated />} />
+        <Route path="*" element={<Login />} />
       </Routes>
     </BrowserRouter>
   )
