@@ -1,117 +1,50 @@
 import { useState } from 'react'
+import libraryBG from '../../assets/Library.jpeg'
 import {
-    Activity, ArrowLeft, ArrowLeftRight, Bell, Bookmark, BookOpen, BookPlus, Calendar, CheckCircle2, ChevronDown, Clock, Compass, History, Landmark, LayoutGrid, LogOut, PlusCircle,
-    RotateCw, Search, Settings, Star, ThumbsUp, TrendingUp, UserCheck
+    INITIAL_BORROW_HISTORY,
+    INITIAL_BORROWS,
+    INITIAL_RESERVATIONS,
+    READER_BOOKS,
+} from '../data/booksData'
+import BookDetailModal from '../Components/BookDetailModal'
+import {
+    AlertCircle,
+    AlertTriangle,
+    ArrowLeft,
+    Bell,
+    Bookmark,
+    BookOpen,
+    CheckCircle2,
+    Clock,
+    LogOut,
+    Search,
+    User,
 } from 'lucide-react'
 
-const INITIAL_BOOKS = [
-    {
-        id: 1,
-        title: 'قوة العزيمة',
-        author: 'د. مصطفى محمود',
-        category: 'الفلسفة والحكمة',
-        coverTag: 'سلسلة الفكر',
-        coverSub: 'د. مصطفى',
-        coverBg: 'bg-gradient-to-b from-[#1a4a44] to-[#0f2c28]',
-        rating: '4.9',
-        reviews: '١٤٢',
-        available: true,
-        bookmarked: false,
-    },
-    {
-        id: 2,
-        title: 'تاريخ الحضارات',
-        author: 'د. محمد الجبالي',
-        category: 'التاريخ القديم',
-        coverTag: 'دراسات تاريخية',
-        coverSub: 'د. الجبالي',
-        coverBg: 'bg-gradient-to-b from-[#543c1e] to-[#2e200f]',
-        rating: '4.8',
-        reviews: '٩٨',
-        available: true,
-        bookmarked: false,
-    },
-    {
-        id: 3,
-        title: 'الذكاء الاصطناعي',
-        author: 'د. سامي العلي',
-        category: 'هندسة وتقنية',
-        coverTag: 'علوم الحاسوب',
-        coverSub: 'د. سامي العلي',
-        coverBg: 'bg-gradient-to-b from-[#1b3a4b] to-[#0f222d]',
-        rating: '5.0',
-        reviews: '٢١٠',
-        available: true,
-        bookmarked: false,
-    },
-    {
-        id: 4,
-        title: 'الأرض المحرمة',
-        author: 'أحمد خالد توفيق',
-        category: 'الأدب والرواية',
-        coverTag: 'سرد أدبي',
-        coverSub: 'أحمد توفيق',
-        coverBg: 'bg-gradient-to-b from-[#4a2038] to-[#29101f]',
-        rating: '4.7',
-        reviews: '٨٧',
-        available: true,
-        bookmarked: false,
-    },
+const READER_NAV = [
+    { id: 'home', label: 'الرئيسية' },
+    { id: 'explore', label: 'استكشاف الكتب' },
+    { id: 'borrows', label: 'استعاراتي' },
+    { id: 'reservations', label: 'حجوزاتي' },
+    { id: 'account', label: 'حسابي' },
 ]
 
-const INITIAL_ACTIVITIES = [
-    {
-        id: 1,
-        title: 'تم استعارة كتاب الذكاء الاصطناعي',
-        sub: 'الرقم التعريفي: BK-88214',
-        time: 'منذ ساعة',
-        icon: BookOpen,
-    },
-    {
-        id: 2,
-        title: 'تم إرجاع كتاب تاريخ الحضارات',
-        sub: 'حالة النسخة: ممتازة',
-        time: 'منذ ساعتين',
-        icon: ArrowLeftRight,
-    },
-    {
-        id: 3,
-        title: 'تم طلب كتاب علم النفس',
-        badge: 'قيد المراجعة',
-        time: 'منذ 3 ساعات',
-        icon: PlusCircle,
-    },
-    {
-        id: 4,
-        title: 'تم تحديث بيانات حسابك',
-        sub: 'تأكيد البريد الجامعي',
-        time: 'منذ يوم أمس',
-        icon: UserCheck,
-    },
-]
-
-const NAV_ITEMS = [
-    { id: 'home', label: 'الرئيسية', icon: LayoutGrid },
-    { id: 'browse', label: 'تصفح الكتب', icon: BookOpen },
-    { id: 'borrows', label: 'عمليات الاستعارة', icon: ArrowLeftRight },
-    { id: 'request', label: 'طلب كتاب', icon: PlusCircle },
-    { id: 'history', label: 'سجل الاستعارات', icon: History },
-    { id: 'settings', label: 'الإعدادات', icon: Settings },
-]
+const HERO_CATEGORIES = ['الأدب العربي', 'التاريخ الإسلامي', 'الفلسفة والمنطق', 'العمارة والفنون']
+const EXPLORE_CATEGORIES = ['الكل', 'الأدب', 'التاريخ', 'الفلسفة', 'العمارة']
 
 function getStoredUser() {
     try {
         const raw = sessionStorage.getItem('library_user')
-        if (!raw) return { name: 'عمر وليد', role: 'user' }
+        if (!raw) return { name: 'سارة المنصور', email: 'sara.mansour@library.edu.sa', role: 'user' }
         return JSON.parse(raw)
     } catch {
-        return { name: 'عمر وليد', role: 'user' }
+        return { name: 'سارة المنصور', email: 'sara.mansour@library.edu.sa', role: 'user' }
     }
 }
 
 export default function Dashboard() {
     const user = getStoredUser()
-    const userName = user.name || 'عمر وليد'
+    const userName = user.name || 'سارة المنصور'
     const initials = userName
         .split(' ')
         .filter(Boolean)
@@ -119,39 +52,195 @@ export default function Dashboard() {
         .map((w) => w[0])
         .join('')
 
-    const [activeNav, setActiveNav] = useState('home')
-    const [searchQuery, setSearchQuery] = useState('')
-    const [books, setBooks] = useState(INITIAL_BOOKS)
-    const [activities, setActivities] = useState(INITIAL_ACTIVITIES)
-    const [borrowedCount, setBorrowedCount] = useState(1)
+    const [activeSection, setActiveSection] = useState('home')
+    const [books, setBooks] = useState(READER_BOOKS)
+    const [borrows, setBorrows] = useState(INITIAL_BORROWS)
+    const [borrowHistory, setBorrowHistory] = useState(INITIAL_BORROW_HISTORY)
+    const [reservations, setReservations] = useState(INITIAL_RESERVATIONS)
+    const [selectedBook, setSelectedBook] = useState(null)
 
-    const filteredBooks = books.filter(
-        (b) =>
-            b.title.includes(searchQuery.trim()) ||
-            b.author.includes(searchQuery.trim()) ||
-            b.category.includes(searchQuery.trim())
-    )
+    // Notifications & Toast
+    const [showNotifications, setShowNotifications] = useState(false)
+    const [unreadCount, setUnreadCount] = useState(2)
+    const [toast, setToast] = useState('')
 
-    const handleToggleBookmark = (id) => {
-        setBooks((prev) =>
-            prev.map((book) =>
-                book.id === id ? { ...book, bookmarked: !book.bookmarked } : book
-            )
+    // Hero search
+    const [heroSearch, setHeroSearch] = useState('')
+
+    // Explore filters
+    const [exploreSearch, setExploreSearch] = useState('')
+    const [onlyAvailable, setOnlyAvailable] = useState(true)
+    const [selectedCategory, setSelectedCategory] = useState('الكل')
+    const [selectedLanguages, setSelectedLanguages] = useState(['العربية'])
+    const [sortBy, setSortBy] = useState('newest')
+
+    // Borrows tab
+    const [borrowsTab, setBorrowsTab] = useState('current')
+
+    const triggerToast = (msg) => {
+        setToast(msg)
+        setTimeout(() => setToast(''), 3200)
+    }
+
+    const handleHeroSearchSubmit = (e) => {
+        e.preventDefault()
+        setExploreSearch(heroSearch)
+        setActiveSection('explore')
+    }
+
+    const handleHeroChipClick = (chip) => {
+        const matchedCat =
+            EXPLORE_CATEGORIES.find((cat) => cat !== 'الكل' && chip.includes(cat)) || 'الكل'
+        setSelectedCategory(matchedCat)
+        setActiveSection('explore')
+    }
+
+    const toggleLanguage = (lang) => {
+        setSelectedLanguages((prev) =>
+            prev.includes(lang) ? prev.filter((l) => l !== lang) : [...prev, lang]
         )
     }
 
-    const handleBorrowBook = (book) => {
-        setBorrowedCount((prev) => prev + 1)
-        setActivities((prev) => [
+    const resetExploreFilters = () => {
+        setExploreSearch('')
+        setOnlyAvailable(false)
+        setSelectedCategory('الكل')
+        setSelectedLanguages(['العربية', 'الإنجليزية'])
+        setSortBy('newest')
+    }
+
+    const filteredExploreBooks = books
+        .filter((book) => {
+            const q = exploreSearch.trim().toLowerCase()
+            const matchesQuery =
+                !q || book.title.toLowerCase().includes(q) || book.author.toLowerCase().includes(q)
+            const matchesAvailable = !onlyAvailable || (book.status !== 'قائمة الانتظار' && book.copies > 0)
+            const matchesCategory = selectedCategory === 'الكل' || book.category === selectedCategory
+            const matchesLanguage =
+                selectedLanguages.length === 0 || selectedLanguages.includes(book.language)
+            return matchesQuery && matchesAvailable && matchesCategory && matchesLanguage
+        })
+        .sort((a, b) => {
+            if (sortBy === 'title') return a.title.localeCompare(b.title, 'ar')
+            return Number(b.year) - Number(a.year)
+        })
+
+    const handleBorrowFromModal = (book) => {
+        setBooks((prev) =>
+            prev.map((b) =>
+                b.id === book.id
+                    ? {
+                          ...b,
+                          copies: Math.max(0, b.copies - 1),
+                          status: b.copies - 1 <= 0 ? 'قائمة الانتظار' : b.copies - 1 <= 2 ? 'نسخ محدودة' : 'متاح',
+                      }
+                    : b
+            )
+        )
+        setBorrows((prev) => [
             {
                 id: Date.now(),
-                title: `تم استعارة كتاب ${book.title}`,
-                sub: `الرقم التعريفي: BK-${Math.floor(10000 + Math.random() * 90000)}`,
-                time: 'الآن',
-                icon: BookOpen,
+                bookId: book.id,
+                title: book.title,
+                author: book.author,
+                coverBg: book.coverBg,
+                status: 'سارية',
+                statusLabel: 'سارية',
+                dueText: 'تاريخ الاستحقاق: بعد 14 يوماً',
+                progress: 10,
+                progressLabel: '10% من المدة',
+                remainingLabel: '14 يوماً متبقية',
+                renewed: false,
             },
-            ...prev.slice(0, 3),
+            ...prev,
         ])
+        setSelectedBook(null)
+        triggerToast(`تم تسجيل استعارة "${book.title}" وإضافتها إلى استعاراتك`)
+    }
+
+    const handleReserveFromModal = (book) => {
+        setReservations((prev) => [
+            {
+                id: Date.now(),
+                bookId: book.id,
+                title: book.title,
+                author: book.author,
+                coverBg: book.coverBg,
+                reservedAt: 'تاريخ الحجز: اليوم',
+                status: book.copies > 0 ? 'ready' : 'waiting',
+                statusLabel: book.copies > 0 ? 'جاهز للاستلام' : 'قائمة الانتظار #1',
+                note:
+                    book.copies > 0
+                        ? 'نسختك محجوزة في مكتب الإعارة المركزي لمدة 48 ساعة قادمة.'
+                        : 'سيتم إشعارك فور توفر نسخة.',
+            },
+            ...prev,
+        ])
+        setSelectedBook(null)
+        triggerToast(`تم حجز كتاب "${book.title}" وإضافته إلى حجوزاتك`)
+    }
+
+    const handleRenewBorrow = (id) => {
+        setBorrows((prev) =>
+            prev.map((item) =>
+                item.id === id
+                    ? {
+                          ...item,
+                          status: 'سارية',
+                          statusLabel: 'سارية (تم التجديد)',
+                          dueText: 'تم تمديد الاستحقاق 7 أيام إضافية',
+                          progress: 35,
+                          progressLabel: '35% من المدة',
+                          remainingLabel: '10 أيام متبقية',
+                          renewed: true,
+                      }
+                    : item
+            )
+        )
+        triggerToast('تم تجديد الإعارة بنجاح لمدة 7 أيام إضافية')
+    }
+
+    const handleReturnOrSettle = (borrow) => {
+        setBorrows((prev) => prev.filter((item) => item.id !== borrow.id))
+        setBorrowHistory((prev) => [
+            {
+                id: Date.now(),
+                bookId: borrow.bookId,
+                title: borrow.title,
+                author: borrow.author,
+                coverBg: borrow.coverBg,
+                returnedDate: 'تم الإرجاع وتسوية السجل اليوم',
+            },
+            ...prev,
+        ])
+        triggerToast(`تمت تسوية وإرجاع "${borrow.title}" بنجاح`)
+    }
+
+    const handleCancelReservation = (id) => {
+        setReservations((prev) => prev.filter((r) => r.id !== id))
+        triggerToast('تم إلغاء الحجز بنجاح')
+    }
+
+    const handleConfirmPickup = (reservation) => {
+        setReservations((prev) => prev.filter((r) => r.id !== reservation.id))
+        setBorrows((prev) => [
+            {
+                id: Date.now(),
+                bookId: reservation.bookId,
+                title: reservation.title,
+                author: reservation.author,
+                coverBg: reservation.coverBg,
+                status: 'سارية',
+                statusLabel: 'سارية',
+                dueText: 'تم الاستلام • تاريخ الاستحقاق بعد 14 يوماً',
+                progress: 5,
+                progressLabel: '5% من المدة',
+                remainingLabel: '14 يوماً متبقية',
+                renewed: false,
+            },
+            ...prev,
+        ])
+        triggerToast(`تم تأكيد استلام "${reservation.title}" ونقله إلى استعاراتك`)
     }
 
     const handleLogout = () => {
@@ -159,374 +248,851 @@ export default function Dashboard() {
         window.location.href = '/'
     }
 
+    const newArrivals = books.filter((b) => b.isNew)
+    const suggestedBooks = books.filter((b) => b.isSuggested)
+
     return (
-        <div dir="rtl" className="min-h-screen flex bg-[#f7faf9] text-slate-800">
-            {/* القائمة الجانبية اليمين */}
-            <aside className="hidden lg:flex w-64 bg-[#1a3f3a] text-white flex-col justify-between p-5 shrink-0">
-                <div className="space-y-8">
-                    <div className="flex items-center gap-3 px-1">
-                        <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
-                            <BookOpen className="w-5 h-5" />
-                        </div>
-                        <div>
-                            <h2 className="text-sm font-bold leading-tight">نظام إدارة المكتبات</h2>
-                            <p className="text-[11px] text-white/65 mt-0.5">المكتبة الأكاديمية المركزية</p>
-                        </div>
-                    </div>
-
-                    <nav className="space-y-1.5">
-                        {NAV_ITEMS.map((item) => {
-                            const Icon = item.icon
-                            const isActive = activeNav === item.id
-                            return (
-                                <button
-                                    key={item.id}
-                                    type="button"
-                                    onClick={() => setActiveNav(item.id)}
-                                    className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium cursor-pointer transition ${isActive
-                                        ? 'bg-[#2c5751] text-white shadow-sm'
-                                        : 'text-white/75 hover:bg-white/10 hover:text-white'
-                                        }`}
-                                >
-                                    <Icon className="w-4 h-4 shrink-0" />
-                                    <span>{item.label}</span>
-                                </button>
-                            )
-                        })}
-                    </nav>
-                </div>
-
-                <div className="space-y-4">
-                    <div className="rounded-2xl bg-[#143430] border border-white/10 p-4 space-y-2.5 text-center">
-                        <p className="text-[11px] text-white/75">هل تبحث عن مرجع غير متوفر؟</p>
+        <div dir="rtl" className="min-h-screen bg-[#F5F7F5] text-[#263431] flex flex-col">
+            {/* Header — الشريط العلوي الموحد للقارئ */}
+            <header className="sticky top-0 z-40 h-16 bg-white border-b border-[#E3E9E5] px-4 sm:px-10">
+                <div className="max-w-[1200px] mx-auto h-full flex items-center justify-between gap-4">
+                    {/* اليمين: اللوجو + روابط التنقل */}
+                    <div className="flex items-center gap-6 lg:gap-8">
                         <button
                             type="button"
-                            onClick={() => setActiveNav('request')}
-                            className="w-full py-2 px-3 rounded-xl bg-[#27514b] hover:bg-[#31635c] text-white text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer transition"
+                            onClick={() => setActiveSection('home')}
+                            className="flex items-center gap-2 cursor-pointer"
                         >
-                            <BookPlus className="w-3.5 h-3.5" />
-                            <span>طلب كتاب جديد</span>
-                        </button>
-                    </div>
-
-                    <button
-                        type="button"
-                        onClick={handleLogout}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 text-xs text-white/75 hover:text-white cursor-pointer transition"
-                    >
-                        <LogOut className="w-4 h-4" />
-                        <span>تسجيل الخروج</span>
-                    </button>
-                </div>
-            </aside>
-
-            {/* المحتوى الرئيسي */}
-            <div className="flex-1 flex flex-col min-w-0">
-                <header className="bg-white border-b border-slate-100 px-5 sm:px-8 py-3.5 flex items-center justify-between gap-4">
-                    <div className="relative flex-1 max-w-md">
-                        <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
-                        <input
-                            type="text"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder="ابحث عن كتاب، مؤلف أو موضوع..."
-                            className="w-full bg-[#f5f8f7] border border-slate-200/80 rounded-xl py-2 pr-10 pl-12 text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:border-[#1a3f3a]"
-                        />
-                        <span
-                            dir="ltr"
-                            className="absolute left-3 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-mono text-slate-400"
-                        >
-                            ⌘K
-                        </span>
-                    </div>
-
-                    <div className="flex items-center gap-2.5 sm:gap-3.5">
-                        <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#eef5f3] border border-[#dceae5] text-[11px] font-medium text-[#1a3f3a]">
-                            <Compass className="w-3.5 h-3.5" />
-                            <span>بوابة الباحثين</span>
-                        </span>
-
-                        <button
-                            type="button"
-                            className="w-9 h-9 rounded-xl hover:bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer transition"
-                        >
-                            <Bookmark className="w-4 h-4" />
-                        </button>
-
-                        <button
-                            type="button"
-                            className="relative w-9 h-9 rounded-xl hover:bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer transition"
-                        >
-                            <Bell className="w-4 h-4" />
-                            <span className="w-2 h-2 rounded-full bg-red-500 absolute top-2 right-2.5" />
-                        </button>
-
-                        <div className="flex items-center gap-2.5 pr-1">
-                            <div className="w-9 h-9 rounded-full bg-[#d8ede6] text-[#1a3f3a] font-bold text-xs flex items-center justify-center">
-                                {initials}
+                            <div className="w-9 h-9 rounded-lg bg-[#234B4A] text-white flex items-center justify-center shrink-0">
+                                <BookOpen className="w-5 h-5" />
                             </div>
-                            <div className="hidden sm:block text-right">
-                                <div className="flex items-center gap-1 text-xs font-bold text-slate-800">
-                                    <span>{userName}</span>
-                                    <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-                                </div>
-                                <p className="text-[10px] text-slate-400">مستخدم عادي</p>
-                            </div>
-                        </div>
-                    </div>
-                </header>
-
-                <main className="flex-1 p-5 sm:p-8 space-y-6">
-                    <section className="relative bg-white rounded-2xl border border-slate-100 p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 overflow-hidden">
-                        <div className="relative z-10 space-y-3 max-w-xl">
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#eef5f3] text-[#1a3f3a] text-[11px] font-medium">
-                                <Landmark className="w-3.5 h-3.5" />
-                                <span>الصرح الأكاديمي للتوثيق والمخطوطات</span>
+                            <span className="text-[16px] font-medium text-[#263431] whitespace-nowrap">
+                                دار الكتب
                             </span>
-                            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
-                                مرحباً بك في مكتبتنا
-                            </h1>
-                            <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-                                اكتشف عالم المعرفة بين يديك واستفد من أكثر من مائة ألف مرجع ومخطوطة رقمية موثقة.
-                            </p>
-                            <div className="flex flex-wrap items-center gap-3 pt-1">
-                                <button
-                                    type="button"
-                                    onClick={() => setActiveNav('browse')}
-                                    className="px-5 py-2.5 rounded-xl bg-[#1a3f3a] hover:bg-[#14332f] text-white text-xs font-medium flex items-center gap-2 cursor-pointer transition"
-                                >
-                                    <BookOpen className="w-4 h-4" />
-                                    <span>استكشف الفهارس الآن</span>
-                                </button>
-                                <button
-                                    type="button"
-                                    className="px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-medium cursor-pointer transition"
-                                >
-                                    دليل المستخدم
-                                </button>
-                            </div>
-                        </div>
+                        </button>
 
-                        <div className="hidden md:block w-52 h-24 self-end -mb-8 shrink-0">
-                            <svg viewBox="0 0 200 100" className="w-full h-full fill-[#dde2e1]" preserveAspectRatio="none">
-                                <path d="M0 30 Q50 75 100 45 T200 50 L200 100 L0 100 Z" />
-                            </svg>
-                        </div>
-                    </section>
-
-                    <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                        <StatCard
-                            label="إجمالي الكتب"
-                            value="25"
-                            sub="+3 كتب هذا الشهر"
-                            subIcon={TrendingUp}
-                            icon={BookOpen}
-                        />
-                        <StatCard
-                            label="عدد الكتب المتاحة"
-                            value="12"
-                            sub="جاهزة للاستلام الفوري"
-                            icon={CheckCircle2}
-                        />
-                        <StatCard
-                            label="الاستعارات الحالية"
-                            value={String(borrowedCount)}
-                            sub="موعد الإرجاع بعد 5 أيام"
-                            subIcon={Clock}
-                            icon={History}
-                        />
-                        <StatCard
-                            label="الكتب المحجوزة"
-                            value={String(books.filter((b) => b.bookmarked).length + 2)}
-                            sub="قيد المعالجة المكتبية"
-                            icon={Bookmark}
-                        />
-                    </section>
-
-                    <section className="grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-6 items-start">
-                        <div className="space-y-4">
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-2 text-slate-900">
-                                    <ThumbsUp className="w-4 h-4 text-[#1a3f3a]" />
-                                    <h2 className="text-base font-bold">كتب مقترحة لك</h2>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={() => setActiveNav('browse')}
-                                    className="text-xs font-medium text-[#1a3f3a] hover:underline flex items-center gap-1 cursor-pointer"
-                                >
-                                    <span>عرض المزيد</span>
-                                    <ArrowLeft className="w-3.5 h-3.5" />
-                                </button>
-                            </div>
-
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                {filteredBooks.map((book) => (
-                                    <div
-                                        key={book.id}
-                                        className="bg-white rounded-2xl border border-slate-100 p-4 flex gap-4 hover:shadow-sm transition"
+                        <nav className="hidden md:flex items-center gap-2">
+                            {READER_NAV.map((item) => {
+                                const isActive = activeSection === item.id
+                                return (
+                                    <button
+                                        key={item.id}
+                                        type="button"
+                                        onClick={() => setActiveSection(item.id)}
+                                        className={`px-3 py-2 rounded-[10px] text-[14px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                                            isActive
+                                                ? 'bg-[#DCEAE5] text-[#263431]'
+                                                : 'text-[#263431] hover:bg-[#F5F7F5]'
+                                        }`}
                                     >
-                                        <div
-                                            className={`w-24 h-36 rounded-xl ${book.coverBg} text-white p-2.5 flex flex-col justify-between shrink-0 shadow-sm`}
-                                        >
-                                            <span className="text-[9px] text-white/70 bg-white/10 px-1.5 py-0.5 rounded self-start">
-                                                {book.coverTag}
-                                            </span>
-                                            <p className="text-xs font-bold leading-snug text-center">
-                                                {book.title}
-                                            </p>
-                                            <span className="text-[9px] text-white/65 text-center border-t border-white/15 pt-1">
-                                                {book.coverSub}
-                                            </span>
-                                        </div>
+                                        {item.label}
+                                    </button>
+                                )
+                            })}
+                        </nav>
+                    </div>
 
-                                        <div className="flex-1 flex flex-col justify-between min-w-0">
-                                            <div className="space-y-1.5">
-                                                <div className="flex items-center justify-between gap-2">
-                                                    <span className="px-2 py-0.5 rounded-md bg-[#e9f4f0] text-[#1a3f3a] text-[10px] font-medium">
-                                                        متاح للاستعارة
-                                                    </span>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleToggleBookmark(book.id)}
-                                                        className={`cursor-pointer transition ${book.bookmarked
-                                                            ? 'text-[#1a3f3a]'
-                                                            : 'text-slate-300 hover:text-slate-500'
-                                                            }`}
-                                                    >
-                                                        <Bookmark
-                                                            className="w-4 h-4"
-                                                            fill={book.bookmarked ? 'currentColor' : 'none'}
-                                                        />
-                                                    </button>
-                                                </div>
+                    {/* اليسار: الإشعارات + الملف الشخصي */}
+                    <div className="flex items-center gap-3">
+                        <div className="relative">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setShowNotifications((prev) => !prev)
+                                    setUnreadCount(0)
+                                }}
+                                className="relative w-11 h-11 rounded-[10px] border border-[#E3E9E5] bg-white hover:bg-[#F5F7F5] flex items-center justify-center cursor-pointer transition-colors"
+                                title="الإشعارات"
+                            >
+                                <Bell className="w-5 h-5 text-[#263431]" />
+                                {unreadCount > 0 && (
+                                    <span className="absolute -top-1 -left-1 w-5 h-5 rounded-full bg-[#A33A3A] text-white text-[11px] font-medium flex items-center justify-center">
+                                        {unreadCount}
+                                    </span>
+                                )}
+                            </button>
 
-                                                <h3 className="text-sm font-bold text-slate-900 truncate">
-                                                    {book.title}
-                                                </h3>
-                                                <p className="text-xs text-slate-400">{book.author}</p>
-
-                                                <div className="flex items-center gap-1 text-[11px]">
-                                                    <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-                                                    <span className="font-bold text-slate-700">{book.rating}</span>
-                                                    <span className="text-slate-400">({book.reviews} تقييم)</span>
-                                                </div>
-                                            </div>
-
-                                            <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 mt-2">
-                                                <span className="text-[10px] text-slate-400 truncate">
-                                                    القسم: {book.category}
-                                                </span>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleBorrowBook(book)}
-                                                    className="px-3 py-1.5 rounded-lg bg-[#1a3f3a] hover:bg-[#14332f] text-white text-[11px] font-medium flex items-center gap-1 shrink-0 cursor-pointer transition"
-                                                >
-                                                    <span>استعارة الآن</span>
-                                                    <ArrowLeft className="w-3 h-3" />
-                                                </button>
-                                            </div>
-                                        </div>
+                            {showNotifications && (
+                                <div className="absolute left-0 mt-2 w-72 bg-white rounded-xl border border-[#E3E9E5] shadow-lg p-3 space-y-2 z-50">
+                                    <p className="text-xs font-semibold text-[#263431] pb-2 border-b border-[#E3E9E5]">
+                                        الإشعارات
+                                    </p>
+                                    <div className="p-2 rounded-lg bg-[#E3F2EA]/60 text-xs text-[#263431]">
+                                        كتاب &quot;مقدمة ابن خلدون&quot; جاهز للاستلام في مكتب الإعارة.
                                     </div>
-                                ))}
-                            </div>
+                                    <div className="p-2 rounded-lg bg-[#FBF1DC]/70 text-xs text-[#8A5A12]">
+                                        تنبيه: موعد إرجاع &quot;العمارة الإسلامية&quot; غداً.
+                                    </div>
+                                </div>
+                            )}
                         </div>
 
-                        <div className="space-y-4">
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-2 text-slate-900">
-                                    <Activity className="w-4 h-4 text-[#1a3f3a]" />
-                                    <h2 className="text-base font-bold">أحدث الأنشطة</h2>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={() => setActivities(INITIAL_ACTIVITIES)}
-                                    className="text-slate-400 hover:text-[#1a3f3a] cursor-pointer transition"
-                                >
-                                    <RotateCw className="w-3.5 h-3.5" />
-                                </button>
-                            </div>
+                        <button
+                            type="button"
+                            onClick={() => setActiveSection('account')}
+                            className="h-11 px-3 rounded-[10px] border border-[#E3E9E5] bg-white hover:bg-[#F5F7F5] flex items-center gap-2 cursor-pointer transition-colors"
+                        >
+                            <span className="w-7 h-7 rounded-full bg-[#DCEAE5] text-[#263431] text-xs font-medium flex items-center justify-center">
+                                {initials}
+                            </span>
+                            <span className="text-[14px] font-medium text-[#263431] hidden sm:inline">
+                                {userName}
+                            </span>
+                        </button>
+                    </div>
+                </div>
+            </header>
 
-                            <div className="bg-white rounded-2xl border border-slate-100 divide-y divide-slate-100">
-                                {activities.map((item) => {
-                                    const Icon = item.icon
-                                    return (
-                                        <div key={item.id} className="p-3.5 flex items-center justify-between gap-3">
-                                            <div className="flex items-center gap-3 min-w-0">
-                                                <div className="w-9 h-9 rounded-full bg-[#eef5f3] text-[#1a3f3a] flex items-center justify-center shrink-0">
-                                                    <Icon className="w-4 h-4" />
-                                                </div>
-                                                <div className="min-w-0 space-y-0.5">
-                                                    <p className="text-xs font-semibold text-slate-800 truncate">
-                                                        {item.title}
-                                                    </p>
-                                                    {item.badge ? (
-                                                        <span className="inline-block px-2 py-0.5 rounded bg-amber-50 text-amber-700 text-[10px] font-medium">
-                                                            {item.badge}
-                                                        </span>
-                                                    ) : (
-                                                        <p className="text-[11px] text-slate-400 truncate">
-                                                            {item.sub}
-                                                        </p>
-                                                    )}
-                                                </div>
-                                            </div>
-                                            <span className="text-[10px] text-slate-400 shrink-0">
-                                                {item.time}
-                                            </span>
-                                        </div>
-                                    )
-                                })}
-                            </div>
+            {/* Mobile Nav */}
+            <div className="md:hidden bg-white border-b border-[#E3E9E5] px-4 py-2 flex items-center gap-2 overflow-x-auto">
+                {READER_NAV.map((item) => (
+                    <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setActiveSection(item.id)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap cursor-pointer ${
+                            activeSection === item.id ? 'bg-[#DCEAE5] text-[#263431]' : 'text-[#687773]'
+                        }`}
+                    >
+                        {item.label}
+                    </button>
+                ))}
+            </div>
 
-                            <div className="rounded-2xl bg-[#eef5f3] border border-[#dceae5] p-4 space-y-1.5">
-                                <div className="flex items-center gap-2 text-xs font-bold text-[#1a3f3a]">
-                                    <Calendar className="w-4 h-4" />
-                                    <span>تنبيه أوقات العمل الرمضانية</span>
-                                </div>
-                                <p className="text-[11px] text-slate-600 leading-relaxed">
-                                    تفتح قاعات المخطوطات والاطلاع أبوابها للباحثين يومياً من الساعة ٩:٠٠ صباحاً حتى ٤:٠٠ عصراً.
+            {toast && (
+                <div className="fixed bottom-6 left-6 z-50 flex items-center gap-2 px-4 py-3 rounded-xl bg-[#234B4A] text-white text-xs font-medium shadow-lg">
+                    <CheckCircle2 className="w-4 h-4 text-[#DCEAE5]" />
+                    <span>{toast}</span>
+                </div>
+            )}
+
+            {/* 1. القارئ — الرئيسية */}
+            {activeSection === 'home' && (
+                <main className="flex-1 flex flex-col gap-12 pb-16">
+                    {/* Hero بصورة المكتبة و Overlay */}
+                    <section className="relative w-full min-h-[348px] bg-[#234B4A] px-4 sm:px-10 overflow-hidden flex items-center">
+                        <img
+                            src={libraryBG}
+                            alt="مكتبة"
+                            className="absolute inset-0 w-full h-full object-cover opacity-35"
+                        />
+                        <div
+                            className="absolute inset-0"
+                            style={{
+                                background:
+                                    'linear-gradient(180deg, rgba(35, 75, 74, 0.85) 0%, rgba(35, 75, 74, 0.55) 100%)',
+                            }}
+                        />
+
+                        <div className="relative z-10 max-w-[1200px] w-full mx-auto py-14 px-2 sm:px-6 flex flex-col items-start gap-6">
+                            <div className="max-w-[672px] space-y-3">
+                                <h1 className="text-[28px] sm:text-[32px] font-semibold text-white leading-[1.4]">
+                                    مرحباً بك في دار الكتب الرقمية
+                                </h1>
+                                <p className="text-[15px] text-white/90 leading-relaxed">
+                                    اكتشف آلاف الكتب والمخطوطات الأكاديمية واستعرها بسهولة وبضغطة زر
                                 </p>
                             </div>
+
+                            {/* Form — شريط البحث */}
+                            <form
+                                onSubmit={handleHeroSearchSubmit}
+                                className="w-full max-w-[672px] bg-white border border-[#E3E9E5] rounded-xl p-2 shadow-[0_2px_12px_rgba(35,75,74,0.06)] flex items-center gap-2"
+                            >
+                                <Search className="w-5 h-5 text-[#687773] mr-2 shrink-0" />
+                                <input
+                                    type="text"
+                                    value={heroSearch}
+                                    onChange={(e) => setHeroSearch(e.target.value)}
+                                    placeholder="ابحث عن كتاب، مؤلف أو موضوع..."
+                                    className="flex-1 h-11 text-[15px] text-[#263431] placeholder:text-[#687773] bg-transparent focus:outline-none"
+                                />
+                                <button
+                                    type="submit"
+                                    className="h-11 px-6 rounded-[10px] bg-[#234B4A] hover:bg-[#1B3B3A] text-white text-[14px] font-medium cursor-pointer transition-colors"
+                                >
+                                    بحث
+                                </button>
+                            </form>
+
+                            {/* Quick Tags */}
+                            <div className="flex flex-wrap items-center gap-2">
+                                {HERO_CATEGORIES.map((chip) => (
+                                    <button
+                                        key={chip}
+                                        type="button"
+                                        onClick={() => handleHeroChipClick(chip)}
+                                        className="px-3 py-1 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-[12px] font-medium text-white cursor-pointer transition-colors"
+                                    >
+                                        {chip}
+                                    </button>
+                                ))}
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setSelectedCategory('الكل')
+                                        setActiveSection('explore')
+                                    }}
+                                    className="px-2 py-1 text-[12px] text-white/90 hover:text-white underline cursor-pointer"
+                                >
+                                    تصفح الفهرس كاملاً
+                                </button>
+                            </div>
                         </div>
                     </section>
-                </main>
 
-                <footer className="border-t border-slate-200/70 bg-white/60 px-6 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-3 text-[11px] text-slate-400">
-                    <span>
-                        © 2025 نظام إدارة المكتبات - الصرح الأكاديمي للوثائق والمخطوطات. جميع الحقوق محفوظة.
-                    </span>
-                    <div className="flex items-center gap-4">
-                        <button type="button" className="hover:text-[#1a3f3a] cursor-pointer">
-                            سياسة الإدارة الأكاديمية
-                        </button>
-                        <button type="button" className="hover:text-[#1a3f3a] cursor-pointer">
-                            فهرس الدوريات
-                        </button>
-                        <button type="button" className="hover:text-[#1a3f3a] cursor-pointer">
-                            الدعم التقني
+                    <div className="max-w-[1200px] w-full mx-auto px-4 sm:px-6 flex flex-col gap-12">
+                        {/* Section - ملخص حالتك (3 بطاقات) */}
+                        <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            {/* بطاقة 1: الإعارات الحالية */}
+                            <button
+                                type="button"
+                                onClick={() => setActiveSection('borrows')}
+                                className="bg-white border border-[#E3E9E5] rounded-xl p-6 shadow-[0_1px_2px_rgba(35,75,74,0.05)] flex items-center justify-between gap-4 hover:shadow-md transition-shadow text-right cursor-pointer"
+                            >
+                                <div className="flex items-center gap-4">
+                                    <div className="w-12 h-12 rounded-xl bg-[#E3F2EA] text-[#1F6B4A] flex items-center justify-center shrink-0">
+                                        <BookOpen className="w-6 h-6" />
+                                    </div>
+                                    <div>
+                                        <p className="text-[14px] text-[#687773]">استعارات نشطة</p>
+                                        <p className="text-[20px] font-semibold text-[#263431]">
+                                            {borrows.length} كتب
+                                        </p>
+                                    </div>
+                                </div>
+                                <span className="px-2.5 py-0.5 rounded-lg bg-[#E3F2EA] text-[#1F6B4A] text-[12px] font-medium">
+                                    حالة منتظمة
+                                </span>
+                            </button>
+
+                            {/* بطاقة 2: الاستحقاق القادم */}
+                            <button
+                                type="button"
+                                onClick={() => setActiveSection('borrows')}
+                                className="bg-white border border-[#E3E9E5] rounded-xl p-6 shadow-[0_1px_2px_rgba(35,75,74,0.05)] flex items-center justify-between gap-4 hover:shadow-md transition-shadow text-right cursor-pointer"
+                            >
+                                <div className="flex items-center gap-4 min-w-0">
+                                    <div className="w-12 h-12 rounded-xl bg-[#FBF1DC] text-[#8A5A12] flex items-center justify-center shrink-0">
+                                        <Clock className="w-6 h-6" />
+                                    </div>
+                                    <div className="min-w-0">
+                                        <p className="text-[14px] text-[#687773]">أقرب موعد إرجاع</p>
+                                        <p className="text-[18px] font-semibold text-[#263431] truncate">
+                                            العمارة الإسلامية — غداً
+                                        </p>
+                                    </div>
+                                </div>
+                                <ArrowLeft className="w-5 h-5 text-[#356B64] shrink-0" />
+                            </button>
+
+                            {/* بطاقة 3: الحجوزات */}
+                            <button
+                                type="button"
+                                onClick={() => setActiveSection('reservations')}
+                                className="bg-white border border-[#E3E9E5] rounded-xl p-6 shadow-[0_1px_2px_rgba(35,75,74,0.05)] flex items-center justify-between gap-4 hover:shadow-md transition-shadow text-right cursor-pointer"
+                            >
+                                <div className="flex items-center gap-4">
+                                    <div className="w-12 h-12 rounded-xl bg-[#DCEAE5] text-[#234B4A] flex items-center justify-center shrink-0">
+                                        <Bookmark className="w-6 h-6" />
+                                    </div>
+                                    <div>
+                                        <p className="text-[14px] text-[#687773]">الحجوزات الحالية</p>
+                                        <p className="text-[20px] font-semibold text-[#263431]">
+                                            {reservations.length} حجوزات
+                                        </p>
+                                    </div>
+                                </div>
+                                <ArrowLeft className="w-5 h-5 text-[#356B64] shrink-0" />
+                            </button>
+                        </section>
+
+                        {/* Section - وصل حديثاً */}
+                        <section className="space-y-4">
+                            <div className="flex items-center justify-between gap-4">
+                                <div>
+                                    <h2 className="text-[20px] font-semibold text-[#263431]">وصل حديثاً</h2>
+                                    <p className="text-[14px] text-[#263431]">
+                                        أحدث الكتب والمخطوطات المضافة إلى فهرس المكتبة
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveSection('explore')}
+                                    className="flex items-center gap-1 text-[14px] font-medium text-[#356B64] hover:text-[#234B4A] cursor-pointer"
+                                >
+                                    <span>عرض الكل</span>
+                                    <ArrowLeft className="w-4 h-4" />
+                                </button>
+                            </div>
+
+                            <div className="flex gap-6 overflow-x-auto pb-2">
+                                {newArrivals.map((book) => (
+                                    <button
+                                        key={book.id}
+                                        type="button"
+                                        onClick={() => setSelectedBook(book)}
+                                        className="w-[208px] shrink-0 bg-white border border-[#E3E9E5] rounded-xl p-3 shadow-[0_1px_2px_rgba(35,75,74,0.05)] hover:shadow-md transition-all flex flex-col gap-3 text-right cursor-pointer"
+                                    >
+                                        <div
+                                            className={`w-full h-[273px] rounded-lg ${book.coverBg} text-white p-4 flex flex-col justify-between`}
+                                        >
+                                            <span className="text-[10px] bg-white/15 px-2 py-0.5 rounded self-start">
+                                                {book.category}
+                                            </span>
+                                            <span className="text-sm font-bold text-center leading-relaxed">
+                                                {book.title}
+                                            </span>
+                                            <span className="text-[11px] text-white/75 text-center border-t border-white/15 pt-2">
+                                                {book.author}
+                                            </span>
+                                        </div>
+
+                                        <div className="space-y-1">
+                                            <BookStatusBadge status={book.status} />
+                                            <h3 className="text-[14px] font-medium text-[#263431] line-clamp-2 pt-0.5">
+                                                {book.title}
+                                            </h3>
+                                            <p className="text-[13px] text-[#687773]">{book.author}</p>
+                                        </div>
+                                    </button>
+                                ))}
+                            </div>
+                        </section>
+
+                        {/* Section - مقترح لك */}
+                        <section className="bg-[#DCEAE5] rounded-2xl p-6 sm:p-8 space-y-4">
+                            <div className="flex items-center justify-between gap-4">
+                                <div>
+                                    <h2 className="text-[20px] font-semibold text-[#263431]">
+                                        مقترح لك بناءً على قراءاتك
+                                    </h2>
+                                    <p className="text-[14px] text-[#263431]">
+                                        مختارات أكاديمية تناسب اهتماماتك البحثية
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveSection('explore')}
+                                    className="flex items-center gap-1 text-[14px] font-medium text-[#234B4A] hover:underline cursor-pointer"
+                                >
+                                    <span>استكشف المزيد</span>
+                                    <ArrowLeft className="w-4 h-4" />
+                                </button>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                                {suggestedBooks.map((book) => (
+                                    <button
+                                        key={book.id}
+                                        type="button"
+                                        onClick={() => setSelectedBook(book)}
+                                        className="bg-white border border-[#E3E9E5] rounded-xl p-4 shadow-[0_1px_2px_rgba(35,75,74,0.05)] hover:shadow-md transition-all flex items-center justify-between gap-4 text-right cursor-pointer"
+                                    >
+                                        <div className="space-y-1 min-w-0">
+                                            <h3 className="text-[14px] font-medium text-[#263431] line-clamp-2">
+                                                {book.title}
+                                            </h3>
+                                            <p className="text-[13px] text-[#687773] truncate">{book.author}</p>
+                                        </div>
+                                        <div
+                                            className={`w-16 h-24 rounded-lg ${book.coverBg} border border-[#E3E9E5] text-white p-1.5 flex items-center justify-center text-[9px] font-bold text-center leading-tight shrink-0`}
+                                        >
+                                            {book.title}
+                                        </div>
+                                    </button>
+                                ))}
+                            </div>
+                        </section>
+                    </div>
+                </main>
+            )}
+
+            {/* 2. القارئ — استكشاف الكتب */}
+            {activeSection === 'explore' && (
+                <main className="flex-1 max-w-[1200px] w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
+                    {/* شريط البحث والترتيب */}
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+                        <div className="relative flex-1">
+                            <Search className="w-5 h-5 text-[#687773] absolute right-3 top-1/2 -translate-y-1/2" />
+                            <input
+                                type="text"
+                                value={exploreSearch}
+                                onChange={(e) => setExploreSearch(e.target.value)}
+                                placeholder="ابحث بعنوان الكتاب أو اسم المؤلف..."
+                                className="w-full h-11 pr-10 pl-4 bg-white border border-[#E3E9E5] rounded-[10px] text-[14px] text-[#263431] placeholder:text-[#687773] focus:outline-none focus:border-[#234B4A]"
+                            />
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                            <select
+                                value={sortBy}
+                                onChange={(e) => setSortBy(e.target.value)}
+                                className="h-11 px-3 bg-white border border-[#E3E9E5] rounded-[10px] text-[14px] text-[#263431] focus:outline-none cursor-pointer"
+                            >
+                                <option value="newest">الأحدث</option>
+                                <option value="title">أبجدياً</option>
+                            </select>
+                            <button
+                                type="button"
+                                onClick={resetExploreFilters}
+                                className="h-11 px-3 bg-white border border-[#E3E9E5] rounded-[10px] text-[12px] font-medium text-[#263431] hover:bg-[#F5F7F5] cursor-pointer whitespace-nowrap"
+                            >
+                                إعادة ضبط
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-[270px_1fr] gap-6 items-start">
+                        {/* Aside - فلاتر البحث */}
+                        <aside className="bg-white border border-[#E3E9E5] rounded-xl p-6 shadow-[0_1px_2px_rgba(35,75,74,0.05)] space-y-6">
+                            <div className="flex items-center justify-between pb-3 border-b border-[#E3E9E5]">
+                                <h2 className="text-[16px] font-medium text-[#263431]">فلاتر البحث</h2>
+                                <button
+                                    type="button"
+                                    onClick={resetExploreFilters}
+                                    className="text-[12px] font-medium text-[#356B64] hover:underline cursor-pointer"
+                                >
+                                    مسح الكل
+                                </button>
+                            </div>
+
+                            <label className="flex items-center justify-between cursor-pointer">
+                                <span className="text-[14px] font-medium text-[#263431]">المتاح فقط</span>
+                                <input
+                                    type="checkbox"
+                                    checked={onlyAvailable}
+                                    onChange={(e) => setOnlyAvailable(e.target.checked)}
+                                    className="w-5 h-5 rounded accent-[#234B4A] cursor-pointer"
+                                />
+                            </label>
+
+                            <div className="space-y-2">
+                                <h3 className="text-[14px] font-medium text-[#263431]">التصنيف</h3>
+                                <div className="flex flex-wrap gap-2">
+                                    {EXPLORE_CATEGORIES.map((cat) => (
+                                        <button
+                                            key={cat}
+                                            type="button"
+                                            onClick={() => setSelectedCategory(cat)}
+                                            className={`px-3 py-1 rounded-lg text-[12px] font-medium cursor-pointer transition-colors ${
+                                                selectedCategory === cat
+                                                    ? 'bg-[#DCEAE5] text-[#263431]'
+                                                    : 'bg-white border border-[#E3E9E5] text-[#263431] hover:bg-[#F5F7F5]'
+                                            }`}
+                                        >
+                                            {cat}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="space-y-2">
+                                <h3 className="text-[14px] font-medium text-[#263431]">اللغة</h3>
+                                <div className="space-y-1">
+                                    {['العربية', 'الإنجليزية'].map((lang) => (
+                                        <label
+                                            key={lang}
+                                            className="flex items-center justify-between py-1.5 cursor-pointer"
+                                        >
+                                            <span className="text-[14px] text-[#263431]">{lang}</span>
+                                            <input
+                                                type="checkbox"
+                                                checked={selectedLanguages.includes(lang)}
+                                                onChange={() => toggleLanguage(lang)}
+                                                className="w-4 h-4 rounded accent-[#234B4A] cursor-pointer"
+                                            />
+                                        </label>
+                                    ))}
+                                </div>
+                            </div>
+                        </aside>
+
+                        {/* Section - نتائج الكتب */}
+                        <section className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-4">
+                            {filteredExploreBooks.map((book) => (
+                                <button
+                                    key={book.id}
+                                    type="button"
+                                    onClick={() => setSelectedBook(book)}
+                                    className="bg-white border border-[#E3E9E5] rounded-xl p-3 shadow-[0_1px_2px_rgba(35,75,74,0.05)] hover:shadow-md transition-all flex flex-col gap-3 text-right cursor-pointer"
+                                >
+                                    <div
+                                        className={`w-full h-[199px] rounded-lg ${book.coverBg} text-white p-3 flex flex-col justify-between`}
+                                    >
+                                        <span className="text-[9px] bg-white/15 px-1.5 py-0.5 rounded self-start">
+                                            {book.category}
+                                        </span>
+                                        <span className="text-xs font-bold text-center leading-snug">
+                                            {book.title}
+                                        </span>
+                                        <span className="text-[10px] text-white/75 text-center border-t border-white/15 pt-1">
+                                            {book.author}
+                                        </span>
+                                    </div>
+
+                                    <div className="space-y-1">
+                                        <BookStatusBadge status={book.status} />
+                                        <h3 className="text-[14px] font-medium text-[#263431] line-clamp-1 pt-0.5">
+                                            {book.title}
+                                        </h3>
+                                        <p className="text-[12px] text-[#687773] truncate">{book.author}</p>
+                                    </div>
+                                </button>
+                            ))}
+                            {filteredExploreBooks.length === 0 && (
+                                <div className="col-span-full bg-white border border-[#E3E9E5] rounded-xl p-10 text-center text-sm text-[#687773]">
+                                    لا توجد كتب مطابقة للفلاتر المختارة.
+                                </div>
+                            )}
+                        </section>
+                    </div>
+                </main>
+            )}
+
+            {/* 3. القارئ — استعاراتي */}
+            {activeSection === 'borrows' && (
+                <main className="flex-1 max-w-[1200px] w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h1 className="text-[28px] font-semibold text-[#263431]">استعاراتي</h1>
+                            <p className="text-[14px] text-[#263431]">
+                                متابعة الكتب المستعارة حالياً ومواعيد الاستحقاق وسجل الاستعارات السابقة
+                            </p>
+                        </div>
+
+                        <div className="bg-white border border-[#E3E9E5] rounded-[10px] p-1 flex items-center gap-1 w-fit">
+                            <button
+                                type="button"
+                                onClick={() => setBorrowsTab('current')}
+                                className={`px-4 py-2 rounded-lg text-[14px] font-medium cursor-pointer transition-colors ${
+                                    borrowsTab === 'current'
+                                        ? 'bg-[#DCEAE5] text-[#263431]'
+                                        : 'text-[#687773] hover:text-[#263431]'
+                                }`}
+                            >
+                                الحالية ({borrows.length})
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setBorrowsTab('history')}
+                                className={`px-4 py-2 rounded-lg text-[14px] font-medium cursor-pointer transition-colors ${
+                                    borrowsTab === 'history'
+                                        ? 'bg-[#DCEAE5] text-[#263431]'
+                                        : 'text-[#687773] hover:text-[#263431]'
+                                }`}
+                            >
+                                السجل السابق
+                            </button>
+                        </div>
+                    </div>
+
+                    {borrowsTab === 'current' ? (
+                        <section className="space-y-4">
+                            {borrows.map((item) => {
+                                const isLate = item.status === 'متأخر'
+                                const isWarning = item.status === 'قريب الاستحقاق'
+                                return (
+                                    <article
+                                        key={item.id}
+                                        className={`bg-white rounded-xl p-6 shadow-[0_1px_2px_rgba(35,75,74,0.05)] flex flex-col sm:flex-row sm:items-center justify-between gap-6 border ${
+                                            isLate ? 'border-[#A33A3A]/30' : 'border-[#E3E9E5]'
+                                        }`}
+                                    >
+                                        <div className="flex items-start gap-4">
+                                            <div
+                                                className={`w-16 h-24 rounded-lg ${item.coverBg} border border-[#E3E9E5] text-white p-1.5 flex items-center justify-center text-[9px] font-bold text-center leading-tight shrink-0`}
+                                            >
+                                                {item.title}
+                                            </div>
+                                            <div className="space-y-2">
+                                                {isLate && (
+                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#F9E6E4] text-[#A33A3A] text-[12px] font-medium">
+                                                        <AlertCircle className="w-3.5 h-3.5" />
+                                                        {item.statusLabel}
+                                                    </span>
+                                                )}
+                                                {isWarning && (
+                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FBF1DC] text-[#8A5A12] text-[12px] font-medium">
+                                                        <AlertTriangle className="w-3.5 h-3.5" />
+                                                        {item.statusLabel}
+                                                    </span>
+                                                )}
+                                                {!isLate && !isWarning && (
+                                                    <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-[#E3F2EA] text-[#1F6B4A] text-[12px] font-medium">
+                                                        {item.statusLabel}
+                                                    </span>
+                                                )}
+
+                                                <h2 className="text-[16px] font-medium text-[#263431]">
+                                                    {item.title}
+                                                </h2>
+                                                <p className="text-[14px] text-[#687773]">{item.dueText}</p>
+
+                                                {!isLate && (
+                                                    <div className="w-64 space-y-1 pt-1">
+                                                        <div
+                                                            className={`flex items-center justify-between text-[12px] ${
+                                                                isWarning ? 'text-[#8A5A12]' : 'text-[#263431]'
+                                                            }`}
+                                                        >
+                                                            <span>{item.progressLabel}</span>
+                                                            <span>{item.remainingLabel}</span>
+                                                        </div>
+                                                        <div className="w-full h-2 rounded-full bg-[#F5F7F5] overflow-hidden">
+                                                            <div
+                                                                className={`h-full rounded-full ${
+                                                                    isWarning ? 'bg-[#8A5A12]' : 'bg-[#234B4A]'
+                                                                }`}
+                                                                style={{ width: `${item.progress}%` }}
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        <div className="flex items-center gap-2 shrink-0">
+                                            {isLate ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleReturnOrSettle(item)}
+                                                    className="h-11 px-4 rounded-[10px] bg-[#A33A3A] hover:opacity-90 text-white text-[14px] font-medium cursor-pointer"
+                                                >
+                                                    تسوية الغرامة
+                                                </button>
+                                            ) : item.renewed ? (
+                                                <span className="px-3 py-1 rounded-lg bg-[#DCEAE5] text-[#234B4A] text-[12px] font-medium">
+                                                    تم التجديد مسبقاً
+                                                </span>
+                                            ) : (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleRenewBorrow(item.id)}
+                                                    className="h-11 px-4 rounded-[10px] bg-white border border-[#E3E9E5] hover:bg-[#F5F7F5] text-[#263431] text-[14px] font-medium cursor-pointer"
+                                                >
+                                                    تجديد الإعارة
+                                                </button>
+                                            )}
+                                        </div>
+                                    </article>
+                                )
+                            })}
+                        </section>
+                    ) : (
+                        <section className="space-y-4">
+                            {borrowHistory.map((item) => (
+                                <article
+                                    key={item.id}
+                                    className="bg-white border border-[#E3E9E5] rounded-xl p-5 flex items-center justify-between gap-4"
+                                >
+                                    <div className="flex items-center gap-4">
+                                        <div
+                                            className={`w-14 h-20 rounded-lg ${item.coverBg} text-white p-1.5 flex items-center justify-center text-[9px] font-bold text-center shrink-0`}
+                                        >
+                                            {item.title}
+                                        </div>
+                                        <div>
+                                            <h3 className="text-[16px] font-medium text-[#263431]">
+                                                {item.title}
+                                            </h3>
+                                            <p className="text-[13px] text-[#687773]">{item.author}</p>
+                                            <p className="text-[12px] text-[#1F6B4A] mt-1">{item.returnedDate}</p>
+                                        </div>
+                                    </div>
+                                    <span className="px-3 py-1 rounded-lg bg-[#E3F2EA] text-[#1F6B4A] text-xs font-medium">
+                                        مكتملة
+                                    </span>
+                                </article>
+                            ))}
+                        </section>
+                    )}
+                </main>
+            )}
+
+            {/* 4. القارئ — حجوزاتي */}
+            {activeSection === 'reservations' && (
+                <main className="flex-1 max-w-[1200px] w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h1 className="text-[28px] font-semibold text-[#263431]">حجوزاتي</h1>
+                            <p className="text-[14px] text-[#263431]">
+                                متابعة طلبات حجز الكتب وحالة توفرها للاستلام من المكتبة
+                            </p>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={() => setActiveSection('explore')}
+                            className="h-11 px-4 rounded-[10px] bg-[#234B4A] hover:bg-[#1B3B3A] text-white text-[14px] font-medium flex items-center gap-2 w-fit cursor-pointer"
+                        >
+                            <span>استكشاف الكتب</span>
+                            <ArrowLeft className="w-4 h-4" />
                         </button>
                     </div>
-                </footer>
-            </div>
+
+                    <section className="space-y-4">
+                        {reservations.map((res) => {
+                            const bookObj = books.find((b) => b.id === res.bookId) || books[0]
+                            return (
+                                <article
+                                    key={res.id}
+                                    className="bg-white border border-[#E3E9E5] rounded-xl p-6 shadow-[0_1px_2px_rgba(35,75,74,0.05)] flex flex-col sm:flex-row sm:items-center justify-between gap-6"
+                                >
+                                    <div className="flex items-start gap-4">
+                                        <div
+                                            className={`w-16 h-24 rounded-lg ${res.coverBg} border border-[#E3E9E5] text-white p-1.5 flex items-center justify-center text-[9px] font-bold text-center leading-tight shrink-0`}
+                                        >
+                                            {res.title}
+                                        </div>
+                                        <div className="space-y-2">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                {res.status === 'ready' && (
+                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#E3F2EA] text-[#1F6B4A] text-[12px] font-medium">
+                                                        <CheckCircle2 className="w-3.5 h-3.5" />
+                                                        {res.statusLabel}
+                                                    </span>
+                                                )}
+                                                {res.status === 'waiting' && (
+                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FBF1DC] text-[#8A5A12] text-[12px] font-medium">
+                                                        <Clock className="w-3.5 h-3.5" />
+                                                        {res.statusLabel}
+                                                    </span>
+                                                )}
+                                                {res.status === 'expired' && (
+                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#F9E6E4] text-[#A33A3A] text-[12px] font-medium">
+                                                        <AlertCircle className="w-3.5 h-3.5" />
+                                                        {res.statusLabel}
+                                                    </span>
+                                                )}
+                                                <span className="text-[12px] text-[#687773]">{res.reservedAt}</span>
+                                            </div>
+
+                                            <h2 className="text-[16px] font-medium text-[#263431]">
+                                                {res.title}
+                                            </h2>
+                                            <p className="text-[14px] text-[#687773]">{res.note}</p>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-3 shrink-0">
+                                        {res.status === 'ready' ? (
+                                            <button
+                                                type="button"
+                                                onClick={() => handleConfirmPickup(res)}
+                                                className="h-11 px-4 rounded-[10px] bg-[#234B4A] hover:bg-[#1B3B3A] text-white text-[14px] font-medium flex items-center gap-1.5 cursor-pointer"
+                                            >
+                                                <CheckCircle2 className="w-4 h-4" />
+                                                <span>استلام</span>
+                                            </button>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                onClick={() => setSelectedBook(bookObj)}
+                                                className="h-11 px-4 rounded-[10px] bg-white border border-[#E3E9E5] hover:bg-[#F5F7F5] text-[#263431] text-[14px] font-medium flex items-center gap-1.5 cursor-pointer"
+                                            >
+                                                <BookOpen className="w-4 h-4" />
+                                                <span>عرض</span>
+                                            </button>
+                                        )}
+
+                                        {res.status !== 'expired' && (
+                                            <button
+                                                type="button"
+                                                onClick={() => handleCancelReservation(res.id)}
+                                                className="h-11 px-4 rounded-[10px] bg-white border border-[#E3E9E5] hover:bg-[#F9E6E4] text-[#A33A3A] text-[14px] font-medium cursor-pointer"
+                                            >
+                                                إلغاء الحجز
+                                            </button>
+                                        )}
+                                    </div>
+                                </article>
+                            )
+                        })}
+                        {reservations.length === 0 && (
+                            <div className="bg-white border border-[#E3E9E5] rounded-xl p-10 text-center text-sm text-[#687773]">
+                                لا توجد حجوزات حالية.
+                            </div>
+                        )}
+                    </section>
+                </main>
+            )}
+
+            {/* 5. القارئ — حسابي */}
+            {activeSection === 'account' && (
+                <main className="flex-1 max-w-[1200px] w-full mx-auto px-4 sm:px-6 py-8">
+                    <div className="max-w-xl mx-auto bg-white border border-[#E3E9E5] rounded-2xl p-6 sm:p-8 shadow-sm space-y-6">
+                        <div className="flex items-center gap-4 pb-4 border-b border-[#E3E9E5]">
+                            <div className="w-14 h-14 rounded-full bg-[#DCEAE5] text-[#234B4A] text-lg font-bold flex items-center justify-center">
+                                {initials}
+                            </div>
+                            <div>
+                                <h1 className="text-xl font-bold text-[#263431]">{userName}</h1>
+                                <p className="text-sm text-[#687773]">قارئ / باحث مسجل في دار الكتب</p>
+                            </div>
+                        </div>
+
+                        <div className="space-y-3 text-sm">
+                            <div className="flex items-center justify-between p-3 rounded-xl bg-[#F5F7F5]">
+                                <span className="text-[#687773] flex items-center gap-2">
+                                    <User className="w-4 h-4 text-[#234B4A]" />
+                                    الاسم
+                                </span>
+                                <span className="font-medium text-[#263431]">{userName}</span>
+                            </div>
+                            <div className="flex items-center justify-between p-3 rounded-xl bg-[#F5F7F5]">
+                                <span className="text-[#687773]">البريد الإلكتروني</span>
+                                <span dir="ltr" className="font-mono text-[#263431]">
+                                    {user.email || 'sara.mansour@library.edu.sa'}
+                                </span>
+                            </div>
+                            <div className="flex items-center justify-between p-3 rounded-xl bg-[#F5F7F5]">
+                                <span className="text-[#687773]">الكتب المستعارة حالياً</span>
+                                <span className="font-semibold text-[#234B4A]">{borrows.length} كتب</span>
+                            </div>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={handleLogout}
+                            className="w-full h-11 rounded-[10px] bg-[#F9E6E4] hover:bg-[#f4d7d4] text-[#A33A3A] text-sm font-medium flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                        >
+                            <LogOut className="w-4 h-4" />
+                            <span>تسجيل الخروج</span>
+                        </button>
+                    </div>
+                </main>
+            )}
+
+            {/* نافذة تفاصيل الكتاب عند الضغط على أي كتاب */}
+            <BookDetailModal
+                book={selectedBook}
+                onClose={() => setSelectedBook(null)}
+                onBorrow={handleBorrowFromModal}
+                onReserve={handleReserveFromModal}
+            />
         </div>
     )
 }
 
-function StatCard({ label, value, sub, subIcon: SubIcon, icon: Icon }) {
+function BookStatusBadge({ status }) {
+    if (status === 'نسخ محدودة') {
+        return (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FBF1DC] text-[#8A5A12] text-[12px] font-medium">
+                {status}
+            </span>
+        )
+    }
+    if (status === 'قائمة الانتظار') {
+        return (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#DCEAE5] text-[#234B4A] text-[12px] font-medium">
+                {status}
+            </span>
+        )
+    }
     return (
-        <div className="bg-white rounded-2xl border border-slate-100 p-4 flex items-center justify-between gap-3">
-            <div className="space-y-1">
-                <p className="text-xs text-slate-500">{label}</p>
-                <p className="text-2xl font-bold text-slate-900">{value}</p>
-                <p className="text-[11px] text-slate-400 flex items-center gap-1">
-                    {SubIcon && <SubIcon className="w-3 h-3 text-[#1a3f3a]" />}
-                    <span>{sub}</span>
-                </p>
-            </div>
-            <div className="w-11 h-11 rounded-xl bg-[#e9f2ef] text-[#1a3f3a] flex items-center justify-center shrink-0">
-                <Icon className="w-5 h-5" />
-            </div>
-        </div>
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#E3F2EA] text-[#1F6B4A] text-[12px] font-medium">
+            {status}
+        </span>
     )
 }
