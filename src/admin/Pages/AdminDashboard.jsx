@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import libraryBG from '../../assets/Library.jpeg'
+import { apiRequest, clearStoredSession, getStoredSession } from '../../utils/api'
 import BooksManagement from './BooksManagement'
 import UsersManagement from './UsersManagement'
 import BorrowingManagement from './BorrowingManagement'
@@ -33,43 +34,7 @@ const ADMIN_NAV_ITEMS = [
     { id: 'settings', label: 'الإعدادات', icon: Settings },
 ]
 
-const RECENT_OPERATIONS = [
-    {
-        id: 1,
-        type: 'إعارة',
-        user: 'عمر وليد الشمري',
-        book: 'مقدمة في هندسة البرمجيات والنظم',
-        time: 'اليوم 10:45 ص',
-    },
-    {
-        id: 2,
-        type: 'إرجاع',
-        user: 'سارة فهد القحطاني',
-        book: 'تاريخ الحضارة الإسلامية الموثق',
-        time: 'اليوم 09:20 ص',
-    },
-    {
-        id: 3,
-        type: 'إعارة',
-        user: 'عبد الله يوسف الناصر',
-        book: 'خوارزميات وهياكل البيانات الحديثة',
-        time: 'أمس 04:15 م',
-    },
-    {
-        id: 4,
-        type: 'إرجاع',
-        user: 'مريم أحمد السالم',
-        book: 'أصول البحث العلمي الأكاديمي',
-        time: 'أمس 01:30 م',
-    },
-    {
-        id: 5,
-        type: 'إعارة',
-        user: 'خالد إبراهيم العتيبي',
-        book: 'قواعد البيانات العلائقية المتقدمة',
-        time: '22 شعبان 11:00 ص',
-    },
-]
+const RECENT_OPERATIONS = []
 
 const HEADER_TITLES = {
     dashboard: 'نظام إدارة المكتبات - لوحة تحكم المسؤول',
@@ -79,26 +44,69 @@ const HEADER_TITLES = {
     settings: 'الرئيسية / الإعدادات',
 }
 
-const INITIAL_ADMIN_NOTIFICATIONS = [
-    { id: 1, title: '19 كتاباً متأخراً عن موعد الإرجاع', time: 'منذ 15 دقيقة', unread: true, target: 'borrowing' },
-    { id: 2, title: 'تم تسجيل 3 مستخدمين جدد اليوم', time: 'منذ ساعة', unread: true, target: 'users' },
-    { id: 3, title: 'نسخ محدودة من كتاب أساسيات قواعد البيانات', time: 'اليوم 09:00 ص', unread: false, target: 'books' },
-]
+const INITIAL_ADMIN_NOTIFICATIONS = []
 
 export default function AdminDashboard() {
+    const storedAdmin = getStoredSession()
+    const adminName = storedAdmin?.name || 'أ. د. عبد الرحمن المنصور'
+    const adminInitials = adminName
+        .replace(/أ\.|د\./g, '')
+        .trim()
+        .split(' ')
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((w) => w[0])
+        .join('.') || 'ع.م'
+
     const [activeNav, setActiveNav] = useState('dashboard')
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
     const [showNotifications, setShowNotifications] = useState(false)
     const [notifications, setNotifications] = useState(INITIAL_ADMIN_NOTIFICATIONS)
+    const [stats, setStats] = useState({
+        totalBooks: 0,
+        totalUsers: 0,
+        activeLoans: 0,
+        overdueLoans: 0,
+    })
+    const [recentOperations, setRecentOperations] = useState(RECENT_OPERATIONS)
 
     const unreadCount = notifications.filter((n) => n.unread).length
 
-    const handleMarkAllRead = () => {
+    useEffect(() => {
+        let active = true
+        async function loadDashboard() {
+            try {
+                const [dashRes, notifRes] = await Promise.all([
+                    apiRequest('/api/admin/dashboard'),
+                    apiRequest('/api/notifications'),
+                ])
+                if (!active) return
+                if (dashRes.stats) setStats(dashRes.stats)
+                if (dashRes.recentOperations) setRecentOperations(dashRes.recentOperations)
+                if (notifRes.notifications) setNotifications(notifRes.notifications)
+            } catch {
+                // fallback to initial state if needed
+            }
+        }
+        if (activeNav === 'dashboard') {
+            loadDashboard()
+        }
+        return () => {
+            active = false
+        }
+    }, [activeNav])
+
+    const handleMarkAllRead = async () => {
         setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })))
+        try {
+            await apiRequest('/api/notifications/read-all', { method: 'PATCH' })
+        } catch {
+            // ignore
+        }
     }
 
     const handleLogout = () => {
-        sessionStorage.removeItem('library_user')
+        clearStoredSession()
         window.location.href = '/'
     }
 
@@ -312,14 +320,14 @@ export default function AdminDashboard() {
                             <div className="flex items-center gap-3">
                                 <div className="flex flex-col text-left">
                                     <span className="text-[13px] font-medium text-[#101e1b]">
-                                        أ. د. عبد الرحمن المنصور
+                                        {adminName}
                                     </span>
                                     <span className="text-[11px] text-[#414848]">
                                         مسؤول النظام الرئيسي
                                     </span>
                                 </div>
                                 <div className="w-9 h-9 rounded-full bg-[#b3ebe1] text-[#366c65] text-xs font-bold flex items-center justify-center shrink-0">
-                                    ع.م
+                                    {adminInitials}
                                 </div>
                             </div>
                         </div>
@@ -391,7 +399,7 @@ export default function AdminDashboard() {
                                     </div>
                                     <div className="flex flex-col text-right">
                                         <span className="text-[32px] leading-[1.3] text-[#101e1b] font-semibold">
-                                            12,450
+                                            {stats.totalBooks.toLocaleString('en-US')}
                                         </span>
                                         <span className="text-[11px] text-[#414848] mt-1">
                                             كتاب مسجل ومفهرس
@@ -410,7 +418,7 @@ export default function AdminDashboard() {
                                     </div>
                                     <div className="flex flex-col text-right">
                                         <span className="text-[32px] leading-[1.3] text-[#101e1b] font-semibold">
-                                            3,820
+                                            {stats.totalUsers.toLocaleString('en-US')}
                                         </span>
                                         <span className="text-[11px] text-[#414848] mt-1">
                                             مستفيد نشط بالمنظومة
@@ -429,7 +437,7 @@ export default function AdminDashboard() {
                                     </div>
                                     <div className="flex flex-col text-right">
                                         <span className="text-[32px] leading-[1.3] text-[#101e1b] font-semibold">
-                                            418
+                                            {stats.activeLoans.toLocaleString('en-US')}
                                         </span>
                                         <span className="text-[11px] text-[#414848] mt-1">
                                             عملية إعارة سارية
@@ -448,7 +456,7 @@ export default function AdminDashboard() {
                                     </div>
                                     <div className="flex flex-col text-right">
                                         <span className="text-[32px] leading-[1.3] text-[#ba1a1a] font-semibold">
-                                            19
+                                            {stats.overdueLoans.toLocaleString('en-US')}
                                         </span>
                                         <span className="text-[11px] text-[#ba1a1a] mt-1">
                                             كتاب تجاوز فترة الإعارة
@@ -553,7 +561,7 @@ export default function AdminDashboard() {
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-[#e1f1ec] text-[13px] text-[#101e1b]">
-                                            {RECENT_OPERATIONS.map((op) => {
+                                            {recentOperations.map((op) => {
                                                 const isBorrow = op.type === 'إعارة'
                                                 return (
                                                     <tr
@@ -591,7 +599,7 @@ export default function AdminDashboard() {
                                 </div>
 
                                 <div className="py-4 px-6 bg-white flex items-center justify-between text-[#414848] text-[11px]">
-                                    <span>عرض 5 من أصل 418 عملية نشطة</span>
+                                    <span>عرض {recentOperations.length} من أصل {stats.activeLoans} عملية نشطة</span>
                                     <span className="text-[#316760] font-medium">سجل العمليات محدث تلقائيًا</span>
                                 </div>
                             </div>

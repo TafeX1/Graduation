@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { apiRequest } from '../../utils/api'
 import {
     AlertTriangle,
     BookOpen,
@@ -20,155 +21,6 @@ import {
 
 const BOOKS_PER_PAGE = 10
 
-const INITIAL_BOOKS = [
-    {
-        id: 1,
-        title: 'تعلم لغة بايثون',
-        author: 'د. أحمد الشمري',
-        category: 'البرمجة وعلوم الحاسب',
-        total: 15,
-        available: 9,
-        coverBg: 'bg-gradient-to-b from-[#1a4a44] to-[#0e2a26]',
-    },
-    {
-        id: 2,
-        title: 'أساسيات قواعد البيانات',
-        author: 'م. نورا العتيبي',
-        category: 'البرمجة وعلوم الحاسب',
-        total: 10,
-        available: 2,
-        coverBg: 'bg-gradient-to-b from-[#2c5c56] to-[#193b37]',
-    },
-    {
-        id: 3,
-        title: 'مدخل إلى علم الفيزياء',
-        author: 'د. عمر السالم',
-        category: 'العلوم',
-        total: 8,
-        available: 8,
-        coverBg: 'bg-gradient-to-b from-[#3b6e66] to-[#22443e]',
-    },
-    {
-        id: 4,
-        title: 'تاريخ الحضارة المصرية',
-        author: 'د. عبد الله المنصور',
-        category: 'التاريخ',
-        total: 12,
-        available: 0,
-        coverBg: 'bg-gradient-to-b from-[#5c4829] to-[#362814]',
-    },
-    {
-        id: 5,
-        title: 'مبادئ إدارة الأعمال',
-        author: 'أ. سارة القحطاني',
-        category: 'إدارة الأعمال',
-        total: 14,
-        available: 6,
-        coverBg: 'bg-gradient-to-b from-[#234b4a] to-[#132b2a]',
-    },
-    {
-        id: 6,
-        title: 'روائع الأدب العربي',
-        author: 'د. فهد الدوسري',
-        category: 'الأدب والروايات',
-        total: 20,
-        available: 15,
-        coverBg: 'bg-gradient-to-b from-[#4d2c3c] to-[#2b1721]',
-    },
-    {
-        id: 7,
-        title: 'هياكل البيانات والخوارزميات',
-        author: 'د. طارق الغامدي',
-        category: 'البرمجة وعلوم الحاسب',
-        total: 12,
-        available: 5,
-        coverBg: 'bg-gradient-to-b from-[#1e403d] to-[#102422]',
-    },
-    {
-        id: 8,
-        title: 'الكيمياء العضوية الحديثة',
-        author: 'د. هدى الزهراني',
-        category: 'العلوم',
-        total: 9,
-        available: 3,
-        coverBg: 'bg-gradient-to-b from-[#2d5852] to-[#17332f]',
-    },
-    {
-        id: 9,
-        title: 'مقدمة ابن خلدون',
-        author: 'عبد الرحمن بن خلدون',
-        category: 'التاريخ',
-        total: 18,
-        available: 11,
-        coverBg: 'bg-gradient-to-b from-[#4f3d23] to-[#2d2212]',
-    },
-    {
-        id: 10,
-        title: 'التسويق الرقمي المعاصر',
-        author: 'أ. محمد الحربي',
-        category: 'إدارة الأعمال',
-        total: 11,
-        available: 7,
-        coverBg: 'bg-gradient-to-b from-[#1f4744] to-[#0f2927]',
-    },
-    {
-        id: 11,
-        title: 'الذكاء الاصطناعي وتعلم الآلة',
-        author: 'د. سامي العلي',
-        category: 'البرمجة وعلوم الحاسب',
-        total: 16,
-        available: 10,
-        coverBg: 'bg-gradient-to-b from-[#1b3a4b] to-[#0f222d]',
-    },
-    {
-        id: 12,
-        title: 'أصول البحث العلمي الأكاديمي',
-        author: 'د. مريم السالم',
-        category: 'الأدب والروايات',
-        total: 14,
-        available: 0,
-        coverBg: 'bg-gradient-to-b from-[#46293a] to-[#26141f]',
-    },
-]
-
-const INITIAL_CATEGORIES = [
-    {
-        id: 1,
-        name: 'البرمجة وعلوم الحاسب',
-        description: 'كتب الخوارزميات، لغات البرمجة، والشبكات',
-        count: 25,
-        updated: 'منذ 3 أيام',
-    },
-    {
-        id: 2,
-        name: 'العلوم',
-        description: 'الفيزياء، الكيمياء، والأحياء الفلكية',
-        count: 18,
-        updated: 'منذ أسبوع',
-    },
-    {
-        id: 3,
-        name: 'الأدب والروايات',
-        description: 'الروايات الكلاسيكية، الشعر العربي، والنصوص النقدية',
-        count: 32,
-        updated: 'منذ أسبوعين',
-    },
-    {
-        id: 4,
-        name: 'التاريخ',
-        description: 'تاريخ الحضارات الإسلامية والقديمة والآثار',
-        count: 14,
-        updated: 'منذ شهر',
-    },
-    {
-        id: 5,
-        name: 'إدارة الأعمال',
-        description: 'القيادة، التخطيط الاستراتيجي، والتسويق الرقمي',
-        count: 20,
-        updated: 'منذ شهرين',
-    },
-]
-
 function getBookStatus(available) {
     if (available === 0) return 'غير متاح'
     if (available <= 3) return 'متاح (نسخ محدودة)'
@@ -177,8 +29,8 @@ function getBookStatus(available) {
 
 export default function BooksManagement({ onNavigateHome }) {
     const [activeTab, setActiveTab] = useState('books')
-    const [books, setBooks] = useState(INITIAL_BOOKS)
-    const [categories, setCategories] = useState(INITIAL_CATEGORIES)
+    const [books, setBooks] = useState([])
+    const [categories, setCategories] = useState([])
 
     const [search, setSearch] = useState('')
     const [categoryFilter, setCategoryFilter] = useState('all')
@@ -203,6 +55,34 @@ export default function BooksManagement({ onNavigateHome }) {
     const [editingCategoryId, setEditingCategoryId] = useState(null)
     const [categoryForm, setCategoryForm] = useState({ name: '', description: '' })
     const [deleteWarningCat, setDeleteWarningCat] = useState(null)
+
+    const refreshBooksAndCategories = async () => {
+        try {
+            const data = await apiRequest('/api/books')
+            if (data.books) setBooks(data.books)
+            if (data.categories) setCategories(data.categories)
+        } catch {
+            // ignore
+        }
+    }
+
+    useEffect(() => {
+        let active = true
+        async function loadInitialBooks() {
+            try {
+                const data = await apiRequest('/api/books')
+                if (!active) return
+                if (data.books) setBooks(data.books)
+                if (data.categories) setCategories(data.categories)
+            } catch {
+                // ignore
+            }
+        }
+        loadInitialBooks()
+        return () => {
+            active = false
+        }
+    }, [])
 
     const filteredBooks = books.filter((book) => {
         const q = search.trim().toLowerCase()
@@ -245,44 +125,37 @@ export default function BooksManagement({ onNavigateHome }) {
         setBookModalOpen(true)
     }
 
-    const handleBookSubmit = (e) => {
+    const handleBookSubmit = async (e) => {
         e.preventDefault()
         const totalNum = Math.max(1, Number(bookForm.total) || 1)
         const availNum = Math.min(totalNum, Math.max(0, Number(bookForm.available) || 0))
-
-        if (editingBookId) {
-            setBooks((prev) =>
-                prev.map((b) =>
-                    b.id === editingBookId
-                        ? {
-                              ...b,
-                              title: bookForm.title.trim(),
-                              author: bookForm.author.trim(),
-                              category: bookForm.category,
-                              total: totalNum,
-                              available: availNum,
-                              description: bookForm.description.trim(),
-                          }
-                        : b
-                )
-            )
-        } else {
-            setBooks((prev) => [
-                {
-                    id: Date.now(),
-                    title: bookForm.title.trim(),
-                    author: bookForm.author.trim(),
-                    category: bookForm.category,
-                    total: totalNum,
-                    available: availNum,
-                    description: bookForm.description.trim(),
-                    coverBg: 'bg-gradient-to-b from-[#234b4a] to-[#0f2625]',
-                },
-                ...prev,
-            ])
-            setCurrentPage(1)
+        const payload = {
+            title: bookForm.title.trim(),
+            author: bookForm.author.trim(),
+            category: bookForm.category,
+            total: totalNum,
+            available: availNum,
+            description: bookForm.description.trim(),
         }
-        setBookModalOpen(false)
+
+        try {
+            if (editingBookId) {
+                await apiRequest(`/api/books/${editingBookId}`, {
+                    method: 'PUT',
+                    body: JSON.stringify(payload),
+                })
+            } else {
+                await apiRequest('/api/books', {
+                    method: 'POST',
+                    body: JSON.stringify(payload),
+                })
+                setCurrentPage(1)
+            }
+            await refreshBooksAndCategories()
+            setBookModalOpen(false)
+        } catch {
+            // keep modal open on failure
+        }
     }
 
     const openAddCategory = () => {
@@ -297,44 +170,56 @@ export default function BooksManagement({ onNavigateHome }) {
         setCategoryModalOpen(true)
     }
 
-    const handleCategorySubmit = (e) => {
+    const handleCategorySubmit = async (e) => {
         e.preventDefault()
         if (!categoryForm.name.trim()) return
 
-        if (editingCategoryId) {
-            setCategories((prev) =>
-                prev.map((c) =>
-                    c.id === editingCategoryId
-                        ? {
-                              ...c,
-                              name: categoryForm.name.trim(),
-                              description: categoryForm.description.trim(),
-                              updated: 'الآن',
-                          }
-                        : c
-                )
-            )
-        } else {
-            setCategories((prev) => [
-                ...prev,
-                {
-                    id: Date.now(),
-                    name: categoryForm.name.trim(),
-                    description: categoryForm.description.trim() || 'تصنيف جديد في المكتبة',
-                    count: 0,
-                    updated: 'الآن',
-                },
-            ])
+        const payload = {
+            name: categoryForm.name.trim(),
+            description: categoryForm.description.trim() || 'تصنيف جديد في المكتبة',
         }
-        setCategoryModalOpen(false)
+
+        try {
+            if (editingCategoryId) {
+                await apiRequest(`/api/books/categories/${editingCategoryId}`, {
+                    method: 'PUT',
+                    body: JSON.stringify(payload),
+                })
+            } else {
+                await apiRequest('/api/books/categories', {
+                    method: 'POST',
+                    body: JSON.stringify(payload),
+                })
+            }
+            await refreshBooksAndCategories()
+            setCategoryModalOpen(false)
+        } catch {
+            // keep modal open
+        }
     }
 
-    const handleDeleteCategory = (cat) => {
+    const handleDeleteCategory = async (cat) => {
         if (cat.count > 0) {
             setDeleteWarningCat(cat)
             return
         }
-        setCategories((prev) => prev.filter((c) => c.id !== cat.id))
+        try {
+            await apiRequest(`/api/books/categories/${cat.id}`, { method: 'DELETE' })
+            await refreshBooksAndCategories()
+        } catch {
+            setDeleteWarningCat(cat)
+        }
+    }
+
+    const handleConfirmDeleteBook = async () => {
+        if (!deleteBookTarget) return
+        try {
+            await apiRequest(`/api/books/${deleteBookTarget.id}`, { method: 'DELETE' })
+            await refreshBooksAndCategories()
+            setDeleteBookTarget(null)
+        } catch {
+            setDeleteBookTarget(null)
+        }
     }
 
     return (
@@ -1064,10 +949,7 @@ export default function BooksManagement({ onNavigateHome }) {
                             </button>
                             <button
                                 type="button"
-                                onClick={() => {
-                                    setBooks((prev) => prev.filter((b) => b.id !== deleteBookTarget.id))
-                                    setDeleteBookTarget(null)
-                                }}
+                                onClick={handleConfirmDeleteBook}
                                 className="flex-1 py-2.5 rounded-lg bg-[#ba1a1a] text-white hover:opacity-90 text-[13px] font-semibold cursor-pointer"
                             >
                                 تأكيد الحذف

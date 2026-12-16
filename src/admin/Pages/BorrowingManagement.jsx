@@ -1,97 +1,79 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CheckCircle2, ChevronDown, Info, Plus, RotateCcw, Search, X } from 'lucide-react'
+import { apiRequest } from '../../utils/api'
 
 const ITEMS_BATCH = 20
 
-const INITIAL_ACTIVE_LOANS = [
-    { id: 1, initials: 'أم', user: 'أحمد خالد المنصور', memberId: '1042', book: 'مقدمة ابن خلدون', category: 'تاريخ وحضارة', borrowDate: '10 مايو 2025', dueDate: '24 مايو 2025', late: false },
-    { id: 2, initials: 'سع', user: 'سارة عبد العزيز العتيبي', memberId: '1088', book: 'رياض الصالحين', category: 'علوم الحديث', borrowDate: '12 مايو 2025', dueDate: '26 مايو 2025', late: false },
-    { id: 3, initials: 'عس', user: 'عمر عبد الله السالم', memberId: '1102', book: 'البداية والنهاية - المجلد الأول', category: 'موسوعات تاريخية', borrowDate: '18 أبريل 2025', dueDate: '02 مايو 2025', late: true },
-    { id: 4, initials: 'فق', user: 'فاطمة إبراهيم القحطاني', memberId: '1150', book: 'قواعد اللغة العربية الميسرة', category: 'علوم اللغات', borrowDate: '08 مايو 2025', dueDate: '22 مايو 2025', late: false },
-    { id: 5, initials: 'عش', user: 'عبد الرحمن فهد الشمري', memberId: '1195', book: 'أصول الفقه الإسلامي', category: 'الفقه وأصوله', borrowDate: '20 أبريل 2025', dueDate: '04 مايو 2025', late: true },
-    { id: 6, initials: 'خد', user: 'خالد ناصر الدوسري', memberId: '1210', book: 'تعلم لغة بايثون', category: 'البرمجة', borrowDate: '14 مايو 2025', dueDate: '28 مايو 2025', late: false },
-    { id: 7, initials: 'مر', user: 'منى عبد الله الرشيد', memberId: '1224', book: 'أساسيات قواعد البيانات', category: 'البرمجة', borrowDate: '11 مايو 2025', dueDate: '25 مايو 2025', late: false },
-    { id: 8, initials: 'يغ', user: 'يوسف طارق الغامدي', memberId: '1231', book: 'مدخل إلى علم الفيزياء', category: 'العلوم', borrowDate: '09 مايو 2025', dueDate: '23 مايو 2025', late: false },
-    { id: 9, initials: 'نز', user: 'نورة علي الزهراني', memberId: '1245', book: 'مبادئ إدارة الأعمال', category: 'إدارة الأعمال', borrowDate: '15 أبريل 2025', dueDate: '29 أبريل 2025', late: true },
-    { id: 10, initials: 'مح', user: 'محمد سعد الحربي', memberId: '1252', book: 'روائع الأدب العربي', category: 'الأدب', borrowDate: '13 مايو 2025', dueDate: '27 مايو 2025', late: false },
-    { id: 11, initials: 'رع', user: 'ريم فهد العلي', memberId: '1260', book: 'هياكل البيانات والخوارزميات', category: 'البرمجة', borrowDate: '07 مايو 2025', dueDate: '21 مايو 2025', late: false },
-    { id: 12, initials: 'سم', user: 'سلطان حسن المالكي', memberId: '1278', book: 'الكيمياء العضوية الحديثة', category: 'العلوم', borrowDate: '14 مايو 2025', dueDate: '28 مايو 2025', late: false },
-    { id: 13, initials: 'عك', user: 'عائشة بدر الكواري', memberId: '1284', book: 'التسويق الرقمي المعاصر', category: 'إدارة الأعمال', borrowDate: '06 مايو 2025', dueDate: '20 مايو 2025', late: false },
-    { id: 14, initials: 'فم', user: 'فيصل ماجد المطيري', memberId: '1290', book: 'الذكاء الاصطناعي وتعلم الآلة', category: 'البرمجة', borrowDate: '05 مايو 2025', dueDate: '19 مايو 2025', late: false },
-    { id: 15, initials: 'هس', user: 'هند سليمان السبيعي', memberId: '1302', book: 'أصول البحث العلمي الأكاديمي', category: 'الأدب', borrowDate: '04 مايو 2025', dueDate: '18 مايو 2025', late: false },
-    { id: 16, initials: 'تع', user: 'تركي عادل العنزي', memberId: '1315', book: 'تاريخ دمشق - ابن عساكر', category: 'التاريخ', borrowDate: '16 أبريل 2025', dueDate: '30 أبريل 2025', late: true },
-    { id: 17, initials: 'لح', user: 'لمى حمد الحازمي', memberId: '1328', book: 'لسان العرب - الجزء الثالث', category: 'علوم اللغات', borrowDate: '03 مايو 2025', dueDate: '17 مايو 2025', late: false },
-    { id: 18, initials: 'نج', user: 'ناصر جابر الجبر', memberId: '1339', book: 'سير أعلام النبلاء', category: 'التاريخ', borrowDate: '02 مايو 2025', dueDate: '16 مايو 2025', late: false },
-    { id: 19, initials: 'دش', user: 'دانة راشد الشهراني', memberId: '1345', book: 'قوة العزيمة', category: 'الفلسفة', borrowDate: '01 مايو 2025', dueDate: '15 مايو 2025', late: false },
-    { id: 20, initials: 'بف', user: 'بندر فلاح الفهيد', memberId: '1351', book: 'تاريخ الحضارات', category: 'التاريخ', borrowDate: '10 مايو 2025', dueDate: '24 مايو 2025', late: false },
-    { id: 21, initials: 'أس', user: 'أروى سالم السديري', memberId: '1362', book: 'إدارة المشاريع الهندسية', category: 'إدارة الأعمال', borrowDate: '11 مايو 2025', dueDate: '25 مايو 2025', late: false },
-    { id: 22, initials: 'مز', user: 'مازن زياد الزامل', memberId: '1377', book: 'الفيزياء الكمية للمبتدئين', category: 'العلوم', borrowDate: '12 مايو 2025', dueDate: '26 مايو 2025', late: false },
-    { id: 23, initials: 'غق', user: 'غادة فيصل القرني', memberId: '1389', book: 'نظم التشغيل الحديثة', category: 'البرمجة', borrowDate: '14 مايو 2025', dueDate: '28 مايو 2025', late: false },
-]
+function getTodayISO() {
+    return new Date().toISOString().slice(0, 10)
+}
 
-const INITIAL_HISTORY = [
-    { id: 1, user: 'خالد ناصر الدوسري', book: 'شرح ألفية ابن مالك', type: 'إرجاع', date: '14 مايو 2025 - 10:30 صباحاً' },
-    { id: 2, user: 'سارة عبد العزيز العتيبي', book: 'رياض الصالحين', type: 'إعارة', date: '12 مايو 2025 - 01:15 ظهراً' },
-    { id: 3, user: 'أحمد خالد المنصور', book: 'مقدمة ابن خلدون', type: 'إعارة', date: '10 مايو 2025 - 11:00 صباحاً' },
-    { id: 4, user: 'منى عبد الله الرشيد', book: 'تاريخ الأدب العربي', type: 'إرجاع', date: '09 مايو 2025 - 02:45 مساءً' },
-    { id: 5, user: 'فاطمة إبراهيم القحطاني', book: 'قواعد اللغة العربية الميسرة', type: 'إعارة', date: '08 مايو 2025 - 09:20 صباحاً' },
-    { id: 6, user: 'يوسف طارق الغامدي', book: 'الجامع الصحيح المختصر', type: 'إرجاع', date: '05 مايو 2025 - 12:10 ظهراً' },
-    { id: 7, user: 'نورة علي الزهراني', book: 'مبادئ إدارة الأعمال', type: 'إعارة', date: '04 مايو 2025 - 03:00 مساءً' },
-    { id: 8, user: 'محمد سعد الحربي', book: 'روائع الأدب العربي', type: 'إرجاع', date: '03 مايو 2025 - 10:05 صباحاً' },
-    { id: 9, user: 'ريم فهد العلي', book: 'هياكل البيانات والخوارزميات', type: 'إعارة', date: '02 مايو 2025 - 01:40 ظهراً' },
-    { id: 10, user: 'سلطان حسن المالكي', book: 'الكيمياء العضوية الحديثة', type: 'إرجاع', date: '01 مايو 2025 - 11:20 صباحاً' },
-    { id: 11, user: 'عائشة بدر الكواري', book: 'التسويق الرقمي المعاصر', type: 'إعارة', date: '30 أبريل 2025 - 09:50 صباحاً' },
-    { id: 12, user: 'فيصل ماجد المطيري', book: 'الذكاء الاصطناعي وتعلم الآلة', type: 'إرجاع', date: '29 أبريل 2025 - 04:15 مساءً' },
-    { id: 13, user: 'هند سليمان السبيعي', book: 'أصول البحث العلمي الأكاديمي', type: 'إعارة', date: '28 أبريل 2025 - 10:15 صباحاً' },
-    { id: 14, user: 'تركي عادل العنزي', book: 'تاريخ دمشق - ابن عساكر', type: 'إرجاع', date: '27 أبريل 2025 - 02:00 مساءً' },
-    { id: 15, user: 'لمى حمد الحازمي', book: 'لسان العرب - الجزء الثالث', type: 'إعارة', date: '26 أبريل 2025 - 12:30 ظهراً' },
-    { id: 16, user: 'ناصر جابر الجبر', book: 'سير أعلام النبلاء', type: 'إرجاع', date: '25 أبريل 2025 - 09:10 صباحاً' },
-    { id: 17, user: 'دانة راشد الشهراني', book: 'قوة العزيمة', type: 'إعارة', date: '24 أبريل 2025 - 01:25 ظهراً' },
-    { id: 18, user: 'بندر فلاح الفهيد', book: 'تاريخ الحضارات', type: 'إرجاع', date: '23 أبريل 2025 - 03:45 مساءً' },
-    { id: 19, user: 'أروى سالم السديري', book: 'إدارة المشاريع الهندسية', type: 'إعارة', date: '22 أبريل 2025 - 11:10 صباحاً' },
-    { id: 20, user: 'مازن زياد الزامل', book: 'الفيزياء الكمية للمبتدئين', type: 'إرجاع', date: '21 أبريل 2025 - 10:00 صباحاً' },
-    { id: 21, user: 'غادة فيصل القرني', book: 'نظم التشغيل الحديثة', type: 'إعارة', date: '20 أبريل 2025 - 02:20 مساءً' },
-    { id: 22, user: 'عمر عبد الله السالم', book: 'البداية والنهاية - المجلد الأول', type: 'إعارة', date: '18 أبريل 2025 - 09:40 صباحاً' },
-    { id: 23, user: 'عبد الرحمن فهد الشمري', book: 'أصول الفقه الإسلامي', type: 'إرجاع', date: '15 أبريل 2025 - 01:05 ظهراً' },
-]
-
-const BORROW_USERS = [
-    'أحمد خالد المنصور (عضو نشط - 1042)',
-    'سارة عبد العزيز العتيبي (عضو نشط - 1088)',
-    'عمر عبد الله السالم (عضو نشط - 1102)',
-    'فاطمة إبراهيم القحطاني (عضو نشط - 1150)',
-    'عبد الرحمن فهد الشمري (عضو نشط - 1195)',
-    'خالد ناصر الدوسري (عضو نشط - 1210)',
-]
-
-const BORROW_BOOKS = [
-    'تاريخ دمشق - ابن عساكر',
-    'لسان العرب - ابن منظور',
-    'شمس العلوم ودواء كلام العرب - نشوان الحميري',
-    'الجامع المسند الصحيح - الإمام البخاري',
-    'سير أعلام النبلاء - الذهبي',
-]
+function getDueDateISO(days = 14) {
+    const d = new Date()
+    d.setDate(d.getDate() + days)
+    return d.toISOString().slice(0, 10)
+}
 
 export default function BorrowingManagement() {
     const [activeTab, setActiveTab] = useState('active')
     const [search, setSearch] = useState('')
-    const [activeLoans, setActiveLoans] = useState(INITIAL_ACTIVE_LOANS)
-    const [history, setHistory] = useState(INITIAL_HISTORY)
+    const [activeLoans, setActiveLoans] = useState([])
+    const [history, setHistory] = useState([])
+    const [usersOptions, setUsersOptions] = useState([])
+    const [booksOptions, setBooksOptions] = useState([])
 
     const [activeLimit, setActiveLimit] = useState(ITEMS_BATCH)
     const [historyLimit, setHistoryLimit] = useState(ITEMS_BATCH)
 
     const [borrowModalOpen, setBorrowModalOpen] = useState(false)
-    const [borrowForm, setBorrowForm] = useState({
-        user: '',
-        book: '',
-        borrowDate: '2025-05-15',
-        dueDate: '2025-05-29',
-    })
+    const [borrowForm, setBorrowForm] = useState(() => ({
+        userId: '',
+        bookId: '',
+        borrowDate: getTodayISO(),
+        dueDate: getDueDateISO(14),
+    }))
 
     const [returnModalOpen, setReturnModalOpen] = useState(false)
-    const [selectedLoanId, setSelectedLoanId] = useState(INITIAL_ACTIVE_LOANS[0].id)
-    const [returnDate, setReturnDate] = useState('2025-05-15')
+    const [selectedLoanId, setSelectedLoanId] = useState(null)
+    const [returnDate, setReturnDate] = useState(() => getTodayISO())
+
+    const loadBorrowingsData = async () => {
+        try {
+            const data = await apiRequest('/api/admin/borrowings')
+            if (data.activeLoans) {
+                setActiveLoans(data.activeLoans)
+                if (data.activeLoans[0]) setSelectedLoanId(data.activeLoans[0].id)
+            }
+            if (data.history) setHistory(data.history)
+            if (data.usersOptions) setUsersOptions(data.usersOptions)
+            if (data.booksOptions) setBooksOptions(data.booksOptions)
+        } catch {
+            // ignore
+        }
+    }
+
+    useEffect(() => {
+        let active = true
+        async function loadInitialBorrowings() {
+            try {
+                const data = await apiRequest('/api/admin/borrowings')
+                if (!active) return
+                if (data.activeLoans) {
+                    setActiveLoans(data.activeLoans)
+                    if (data.activeLoans[0]) setSelectedLoanId(data.activeLoans[0].id)
+                }
+                if (data.history) setHistory(data.history)
+                if (data.usersOptions) setUsersOptions(data.usersOptions)
+                if (data.booksOptions) setBooksOptions(data.booksOptions)
+            } catch {
+                // ignore
+            }
+        }
+        loadInitialBorrowings()
+        return () => {
+            active = false
+        }
+    }, [])
 
     const q = search.trim().toLowerCase()
     const filteredActive = activeLoans.filter(
@@ -112,59 +94,45 @@ export default function BorrowingManagement() {
         setReturnModalOpen(true)
     }
 
-    const handleBorrowSubmit = (e) => {
+    const handleBorrowSubmit = async (e) => {
         e.preventDefault()
-        if (!borrowForm.user || !borrowForm.book) return
-        const cleanUser = borrowForm.user.split('(')[0].trim()
-        const cleanBook = borrowForm.book.split(' - ')[0].trim()
-        const initials = cleanUser
-            .split(' ')
-            .slice(0, 2)
-            .map((w) => w[0])
-            .join('')
-
-        const newLoan = {
-            id: Date.now(),
-            initials,
-            user: cleanUser,
-            memberId: String(Math.floor(1400 + Math.random() * 500)),
-            book: cleanBook,
-            category: 'المكتبة المركزية',
-            borrowDate: borrowForm.borrowDate,
-            dueDate: borrowForm.dueDate,
-            late: false,
+        if (!borrowForm.userId || !borrowForm.bookId) return
+        try {
+            await apiRequest('/api/admin/borrowings', {
+                method: 'POST',
+                body: JSON.stringify({
+                    userId: Number(borrowForm.userId),
+                    bookId: Number(borrowForm.bookId),
+                    borrowDate: borrowForm.borrowDate,
+                    dueDate: borrowForm.dueDate,
+                }),
+            })
+            await loadBorrowingsData()
+            setBorrowModalOpen(false)
+            setBorrowForm({
+                userId: '',
+                bookId: '',
+                borrowDate: getTodayISO(),
+                dueDate: getDueDateISO(14),
+            })
+        } catch {
+            // keep modal open
         }
-
-        setActiveLoans((prev) => [newLoan, ...prev])
-        setHistory((prev) => [
-            {
-                id: Date.now(),
-                user: cleanUser,
-                book: cleanBook,
-                type: 'إعارة',
-                date: `${borrowForm.borrowDate} - مسجلة الآن`,
-            },
-            ...prev,
-        ])
-        setBorrowModalOpen(false)
-        setBorrowForm({ user: '', book: '', borrowDate: '2025-05-15', dueDate: '2025-05-29' })
     }
 
-    const handleReturnSubmit = (e) => {
+    const handleReturnSubmit = async (e) => {
         e.preventDefault()
         if (!selectedLoan) return
-        setActiveLoans((prev) => prev.filter((l) => l.id !== selectedLoan.id))
-        setHistory((prev) => [
-            {
-                id: Date.now(),
-                user: selectedLoan.user,
-                book: selectedLoan.book,
-                type: 'إرجاع',
-                date: `${returnDate} - تم الإرجاع`,
-            },
-            ...prev,
-        ])
-        setReturnModalOpen(false)
+        try {
+            await apiRequest(`/api/admin/borrowings/${selectedLoan.id}/return`, {
+                method: 'PATCH',
+                body: JSON.stringify({ returnDate }),
+            })
+            await loadBorrowingsData()
+            setReturnModalOpen(false)
+        } catch {
+            // keep modal open
+        }
     }
 
     return (
@@ -475,18 +443,18 @@ export default function BorrowingManagement() {
                                 </label>
                                 <select
                                     required
-                                    value={borrowForm.user}
+                                    value={borrowForm.userId}
                                     onChange={(e) =>
-                                        setBorrowForm((prev) => ({ ...prev, user: e.target.value }))
+                                        setBorrowForm((prev) => ({ ...prev, userId: e.target.value }))
                                     }
                                     className="w-full px-3.5 py-2.5 bg-[#F5F7F5] border border-[#E3E9E5] rounded-xl text-sm focus:outline-none focus:border-[#356B64] text-[#263431] font-medium"
                                 >
                                     <option value="" disabled>
                                         اختر مستخدماً من القائمة...
                                     </option>
-                                    {BORROW_USERS.map((u) => (
-                                        <option key={u} value={u}>
-                                            {u}
+                                    {usersOptions.map((u) => (
+                                        <option key={u.id} value={u.id}>
+                                            {u.name}
                                         </option>
                                     ))}
                                 </select>
@@ -501,18 +469,19 @@ export default function BorrowingManagement() {
                                 </label>
                                 <select
                                     required
-                                    value={borrowForm.book}
+                                    value={borrowForm.bookId}
                                     onChange={(e) =>
-                                        setBorrowForm((prev) => ({ ...prev, book: e.target.value }))
+                                        setBorrowForm((prev) => ({ ...prev, bookId: e.target.value }))
                                     }
                                     className="w-full px-3.5 py-2.5 bg-[#F5F7F5] border border-[#E3E9E5] rounded-xl text-sm focus:outline-none focus:border-[#356B64] text-[#263431] font-medium"
                                 >
                                     <option value="" disabled>
                                         اختر كتاباً متوفراً للإعارة...
                                     </option>
-                                    {BORROW_BOOKS.map((b) => (
-                                        <option key={b} value={b}>
-                                            {b}
+                                    {booksOptions.map((b) => (
+                                        <option key={b.id} value={b.id}>
+                                            {b.title}
+                                            {b.available !== undefined ? ` (متاح: ${b.available})` : ''}
                                         </option>
                                     ))}
                                 </select>

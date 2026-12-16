@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, BookOpen, Calendar, CheckCircle2, Clock, Eye, EyeOff, Languages, Lock, Mail, MailCheck, Pencil, Phone, ShieldCheck, User, UserCheck, X} from 'lucide-react'
 import { MdLockReset, MdOutlineLocalLibrary } from 'react-icons/md'
+import { apiRequest } from '../utils/api'
 
 function maskEmail(value) {
     if (!value || !value.includes('@')) return value
@@ -37,6 +38,7 @@ export default function Register() {
     const [otp, setOtp] = useState(['', '', '', '', '', ''])
     const [otpError, setOtpError] = useState('')
     const [otpVerified, setOtpVerified] = useState(false)
+    const [demoOtp, setDemoOtp] = useState('')
     const [secondsLeft, setSecondsLeft] = useState(59)
     const otpRefs = useRef([])
 
@@ -110,7 +112,7 @@ export default function Register() {
     }
     const allPasswordRulesMet = Object.values(passwordRules).every(Boolean)
 
-    const handlePasswordSubmit = (e) => {
+    const handlePasswordSubmit = async (e) => {
         e.preventDefault()
         if (!allPasswordRulesMet) {
             setPasswordError('يرجى استيفاء جميع متطلبات كلمة المرور الموضحة أدناه')
@@ -120,13 +122,29 @@ export default function Register() {
             setPasswordError('كلمتا المرور غير متطابقتين')
             return
         }
-        setPasswordError('')
-        setShowPasswordModal(false)
-        setSecondsLeft(59)
-        setOtp(['', '', '', '', '', ''])
-        setOtpError('')
-        setOtpVerified(false)
-        setShowVerifyModal(true)
+        try {
+            setPasswordError('')
+            const data = await apiRequest('/api/auth/register', {
+                method: 'POST',
+                body: JSON.stringify({
+                    firstName: formData.firstName.trim(),
+                    lastName: formData.lastName.trim(),
+                    age: Number(formData.age),
+                    phone: formData.phone.trim(),
+                    email: formData.email.trim(),
+                    password: newPassword,
+                }),
+            })
+            setDemoOtp(data.demoOtp || '')
+            setShowPasswordModal(false)
+            setSecondsLeft(59)
+            setOtp(['', '', '', '', '', ''])
+            setOtpError('')
+            setOtpVerified(false)
+            setShowVerifyModal(true)
+        } catch (err) {
+            setPasswordError(err.message)
+        }
     }
 
     const handleOtpChange = (index, value) => {
@@ -159,7 +177,7 @@ export default function Register() {
         otpRefs.current[Math.min(pasted.length, 5)]?.focus()
     }
 
-    const handleVerifyOtpSubmit = (e) => {
+    const handleVerifyOtpSubmit = async (e) => {
         e.preventDefault()
         const firstEmpty = otp.findIndex((d) => !d)
         if (firstEmpty !== -1) {
@@ -167,15 +185,45 @@ export default function Register() {
             otpRefs.current[firstEmpty]?.focus()
             return
         }
-        setOtpError('')
-        setShowVerifyModal(false)
-        navigate('/account-activated', {
-            state: {
-                email: formData.email.trim(),
-                role: accountType,
-                verifiedAt: new Date().toISOString(),
-            },
-        })
+        try {
+            setOtpError('')
+            const data = await apiRequest('/api/auth/register-verify', {
+                method: 'POST',
+                body: JSON.stringify({
+                    email: formData.email.trim(),
+                    code: otp.join(''),
+                }),
+            })
+            setShowVerifyModal(false)
+            navigate('/account-activated', {
+                state: {
+                    email: data.email,
+                    role: data.role || accountType,
+                    verifiedAt: data.verifiedAt,
+                },
+            })
+        } catch (err) {
+            setOtpError(err.message)
+        }
+    }
+
+    const handleResendRegisterOtp = async () => {
+        try {
+            const data = await apiRequest('/api/auth/resend-otp', {
+                method: 'POST',
+                body: JSON.stringify({
+                    email: formData.email.trim(),
+                    phone: formData.phone.trim(),
+                    channel: 'email',
+                    purpose: 'register',
+                }),
+            })
+            if (data.demoOtp) setDemoOtp(data.demoOtp)
+            setSecondsLeft(59)
+            setOtpError('')
+        } catch (err) {
+            setOtpError(err.message)
+        }
     }
 
     return (
@@ -572,6 +620,11 @@ export default function Register() {
                             </div>
                         ) : (
                             <form onSubmit={handleVerifyOtpSubmit} className="space-y-4">
+                                {demoOtp && (
+                                    <div className="text-center text-xs text-[#1a3f3a] bg-[#eef5f3] border border-[#d6e7e2] rounded-xl py-1.5 px-3">
+                                        رمز التفعيل المرسل: <span dir="ltr" className="font-mono font-bold tracking-widest">{demoOtp}</span>
+                                    </div>
+                                )}
                                 <div dir="ltr" className="grid grid-cols-6 gap-2">
                                     {otp.map((digit, index) => (
                                         <input
@@ -611,7 +664,7 @@ export default function Register() {
                                     <span>لم يصلك الرمز؟</span>
                                     <button
                                         type="button"
-                                        onClick={() => setSecondsLeft(59)}
+                                        onClick={handleResendRegisterOtp}
                                         className="text-[#1a3f3a] font-medium hover:underline cursor-pointer"
                                     >
                                         إعادة إرسال الرمز

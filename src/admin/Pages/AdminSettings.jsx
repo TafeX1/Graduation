@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { BookOpen, Check, CheckCircle2, KeyRound, Landmark, Lock, Mail, Pencil, Phone, User, X } from 'lucide-react'
+import { apiRequest, getStoredSession, setStoredSession } from '../../utils/api'
 
 export default function AdminSettings({ onNavigateHome }) {
     const [adminProfile, setAdminProfile] = useState({
@@ -21,6 +22,24 @@ export default function AdminSettings({ onNavigateHome }) {
     })
     const [passwordError, setPasswordError] = useState('')
 
+    useEffect(() => {
+        let active = true
+        async function loadSettings() {
+            try {
+                const data = await apiRequest('/api/admin/settings')
+                if (!active) return
+                if (data.profile) setAdminProfile(data.profile)
+                if (data.library) setLibrarySettings(data.library)
+            } catch {
+                // ignore
+            }
+        }
+        loadSettings()
+        return () => {
+            active = false
+        }
+    }, [])
+
     const triggerToast = (msg) => {
         setToastMessage(msg)
         setTimeout(() => {
@@ -28,26 +47,62 @@ export default function AdminSettings({ onNavigateHome }) {
         }, 3500)
     }
 
-    const handleProfileSave = (e) => {
+    const handleProfileSave = async (e) => {
         e.preventDefault()
-        triggerToast('تم حفظ التعديلات بنجاح')
+        try {
+            const data = await apiRequest('/api/admin/profile', {
+                method: 'PUT',
+                body: JSON.stringify(adminProfile),
+            })
+            const current = getStoredSession()
+            if (current && data.profile) {
+                setStoredSession({
+                    ...current,
+                    name: data.profile.name,
+                    email: data.profile.email,
+                    phone: data.profile.phone,
+                })
+            }
+            triggerToast('تم حفظ التعديلات بنجاح')
+        } catch (err) {
+            triggerToast(err.message)
+        }
     }
 
-    const handleLibrarySave = (e) => {
+    const handleLibrarySave = async (e) => {
         e.preventDefault()
-        triggerToast('تم حفظ إعدادات المكتبة بنجاح')
+        try {
+            await apiRequest('/api/admin/settings', {
+                method: 'PUT',
+                body: JSON.stringify(librarySettings),
+            })
+            triggerToast('تم حفظ إعدادات المكتبة بنجاح')
+        } catch (err) {
+            triggerToast(err.message)
+        }
     }
 
-    const handlePasswordSubmit = (e) => {
+    const handlePasswordSubmit = async (e) => {
         e.preventDefault()
         if (passwordForm.next !== passwordForm.confirm) {
             setPasswordError('كلمة المرور الجديدة وتأكيدها غير متطابقتين')
             return
         }
-        setPasswordError('')
-        setPasswordModalOpen(false)
-        setPasswordForm({ current: '', next: '', confirm: '' })
-        triggerToast('تم تغيير كلمة المرور بنجاح')
+        try {
+            await apiRequest('/api/auth/change-password', {
+                method: 'POST',
+                body: JSON.stringify({
+                    current: passwordForm.current,
+                    next: passwordForm.next,
+                }),
+            })
+            setPasswordError('')
+            setPasswordModalOpen(false)
+            setPasswordForm({ current: '', next: '', confirm: '' })
+            triggerToast('تم تغيير كلمة المرور بنجاح')
+        } catch (err) {
+            setPasswordError(err.message)
+        }
     }
 
     return (

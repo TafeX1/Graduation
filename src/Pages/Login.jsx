@@ -4,6 +4,7 @@ import libraryBG from '../assets/Library.jpeg'
 import { Landmark, Languages, BookOpen, User, Lock, Eye, EyeOff, HelpCircle, ArrowLeft, UserPlus, Info, X, Mail, Send } from 'lucide-react'
 import { MdOutlineLocalLibrary, MdLockReset } from "react-icons/md";
 import OtpModal from '../Components/OtpModal'
+import { apiRequest } from '../utils/api'
 
 export default function Login() {
     const navigate = useNavigate()
@@ -11,12 +12,21 @@ export default function Login() {
     const [password, setPassword] = useState('')
     const [showPassword, setShowPassword] = useState(false)
     const [loginErrors, setLoginErrors] = useState({ username: '', password: '' })
+    const [isLoggingIn, setIsLoggingIn] = useState(false)
     const [showForgotModal, setShowForgotModal] = useState(false)
     const [forgotInput, setForgotInput] = useState('')
     const [forgotError, setForgotError] = useState('')
     const [showOtpModal, setShowOtpModal] = useState(false)
+    const [otpData, setOtpData] = useState({
+        email: '',
+        phone: '',
+        channel: 'gmail',
+        target: '',
+        role: 'user',
+        demoOtp: '',
+    })
 
-    const handleLoginSubmit = (e) => {
+    const handleLoginSubmit = async (e) => {
         e.preventDefault()
         const errors = {
             username: username.trim() ? '' : 'يرجى إدخال اسم المستخدم أو البريد الإلكتروني',
@@ -24,23 +34,52 @@ export default function Login() {
         }
         setLoginErrors(errors)
         if (errors.username || errors.password) return
-        setShowOtpModal(true)
+
+        try {
+            setIsLoggingIn(true)
+            const data = await apiRequest('/api/auth/login', {
+                method: 'POST',
+                body: JSON.stringify({
+                    identifier: username.trim(),
+                    password,
+                }),
+            })
+            setOtpData({
+                email: data.email,
+                phone: data.phone || '',
+                channel: data.channel || 'gmail',
+                target: data.target || data.email,
+                role: data.role,
+                demoOtp: data.demoOtp || '',
+            })
+            setShowOtpModal(true)
+        } catch (err) {
+            setLoginErrors({ username: '', password: err.message })
+        } finally {
+            setIsLoggingIn(false)
+        }
     }
 
-    const handleForgotSubmit = (e) => {
+    const handleForgotSubmit = async (e) => {
         e.preventDefault()
         if (!forgotInput.trim()) {
             setForgotError('يرجى إدخال البريد الإلكتروني أو اسم المستخدم')
             return
         }
-        const submittedEmail = forgotInput.trim()
-        const updatedAt = new Date().toISOString()
-        setForgotError('')
-        setForgotInput('')
-        setShowForgotModal(false)
-        navigate('/password-changed', {
-            state: { email: submittedEmail, updatedAt },
-        })
+        try {
+            const data = await apiRequest('/api/auth/forgot-password', {
+                method: 'POST',
+                body: JSON.stringify({ identifier: forgotInput.trim() }),
+            })
+            setForgotError('')
+            setForgotInput('')
+            setShowForgotModal(false)
+            navigate('/password-changed', {
+                state: { email: data.email, updatedAt: data.updatedAt },
+            })
+        } catch (err) {
+            setForgotError(err.message)
+        }
     }
     return (
 
@@ -173,8 +212,9 @@ export default function Login() {
                         {/* Submit */}
                         <button
                             type="submit"
-                            className="w-full py-2.5 rounded-lg bg-[#1a3f3a] hover:bg-[#14332f] text-white text-sm font-medium flex items-center justify-center gap-2 cursor-pointer transition">
-                            <span>تسجيل الدخول</span>
+                            disabled={isLoggingIn}
+                            className="w-full py-2.5 rounded-lg bg-[#1a3f3a] hover:bg-[#14332f] disabled:opacity-60 text-white text-sm font-medium flex items-center justify-center gap-2 cursor-pointer transition">
+                            <span>{isLoggingIn ? 'جاري التحقق...' : 'تسجيل الدخول'}</span>
                             <ArrowLeft className="w-4 h-4" />
                         </button>
                     </form>
@@ -282,8 +322,12 @@ export default function Login() {
                 <OtpModal
                     isOpen={showOtpModal}
                     onClose={() => setShowOtpModal(false)}
-                    email={username.trim()}
-                    role={username.trim().toLowerCase().includes('admin') ? 'admin' : 'user'}
+                    email={otpData.email}
+                    phone={otpData.phone}
+                    channel={otpData.channel}
+                    target={otpData.target}
+                    role={otpData.role}
+                    demoOtp={otpData.demoOtp}
                 />
             )}
         </div>

@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { apiRequest } from '../../utils/api'
 import {
     AlertTriangle,
     ChevronLeft,
@@ -15,173 +16,30 @@ import {
 
 const USERS_PER_PAGE = 10
 
-const INITIAL_USERS = [
-    {
-        id: 1,
-        initials: 'أم',
-        firstName: 'أحمد',
-        lastName: 'المنصور',
-        fullName: 'أحمد خالد المنصور',
-        email: 'أحمد.المنصور@المكتبة.السعودية',
-        phone: '+966 50 123 4567',
-        age: '28',
-        regDate: '١٥ يناير ٢٠٢٥',
-        role: 'user',
-        highlight: true,
-    },
-    {
-        id: 2,
-        initials: 'سع',
-        firstName: 'سارة',
-        lastName: 'العتيبي',
-        fullName: 'سارة عبد العزيز العتيبي',
-        email: 'سارة.العتيبي@المكتبة.السعودية',
-        phone: '+966 55 987 6543',
-        age: '24',
-        regDate: '١٢ يناير ٢٠٢٥',
-        role: 'admin',
-        highlight: false,
-    },
-    {
-        id: 3,
-        initials: 'عس',
-        firstName: 'عمر',
-        lastName: 'السالم',
-        fullName: 'عمر عبد الله السالم',
-        email: 'عمر.السالم@المكتبة.السعودية',
-        phone: '+966 54 321 0987',
-        age: '31',
-        regDate: '٠٨ يناير ٢٠٢٥',
-        role: 'user',
-        highlight: true,
-    },
-    {
-        id: 4,
-        initials: 'فق',
-        firstName: 'فاطمة',
-        lastName: 'القحطاني',
-        fullName: 'فاطمة إبراهيم القحطاني',
-        email: 'فاطمة.القحطاني@المكتبة.السعودية',
-        phone: '+966 56 654 3210',
-        age: '22',
-        regDate: '٠٣ يناير ٢٠٢٥',
-        role: 'user',
-        highlight: false,
-    },
-    {
-        id: 5,
-        initials: 'عش',
-        firstName: 'عبد الرحمن',
-        lastName: 'الشمري',
-        fullName: 'عبد الرحمن فهد الشمري',
-        email: 'عبدالرحمن.الشمري@المكتبة.السعودية',
-        phone: '+966 53 112 2334',
-        age: '27',
-        regDate: '٢٨ ديسمبر ٢٠٢٤',
-        role: 'user',
-        highlight: true,
-    },
-    {
-        id: 6,
-        initials: 'خد',
-        firstName: 'خالد',
-        lastName: 'الدوسري',
-        fullName: 'خالد ناصر الدوسري',
-        email: 'خالد.الدوسري@المكتبة.السعودية',
-        phone: '+966 50 445 8899',
-        age: '29',
-        regDate: '٢٢ ديسمبر ٢٠٢٤',
-        role: 'user',
-        highlight: false,
-    },
-    {
-        id: 7,
-        initials: 'مر',
-        firstName: 'منى',
-        lastName: 'الرشيد',
-        fullName: 'منى عبد الله الرشيد',
-        email: 'منى.الرشيد@المكتبة.السعودية',
-        phone: '+966 55 332 1190',
-        age: '26',
-        regDate: '١٩ ديسمبر ٢٠٢٤',
-        role: 'user',
-        highlight: true,
-    },
-    {
-        id: 8,
-        initials: 'يغ',
-        firstName: 'يوسف',
-        lastName: 'الغامدي',
-        fullName: 'يوسف طارق الغامدي',
-        email: 'يوسف.الغامدي@المكتبة.السعودية',
-        phone: '+966 54 776 3211',
-        age: '33',
-        regDate: '١٤ ديسمبر ٢٠٢٤',
-        role: 'user',
-        highlight: false,
-    },
-    {
-        id: 9,
-        initials: 'نز',
-        firstName: 'نورة',
-        lastName: 'الزهراني',
-        fullName: 'نورة علي الزهراني',
-        email: 'نورة.الزهراني@المكتبة.السعودية',
-        phone: '+966 56 209 4412',
-        age: '25',
-        regDate: '١٠ ديسمبر ٢٠٢٤',
-        role: 'user',
-        highlight: true,
-    },
-    {
-        id: 10,
-        initials: 'مح',
-        firstName: 'محمد',
-        lastName: 'الحربي',
-        fullName: 'محمد سعد الحربي',
-        email: 'محمد.الحربي@المكتبة.السعودية',
-        phone: '+966 53 901 6677',
-        age: '30',
-        regDate: '٠٥ ديسمبر ٢٠٢٤',
-        role: 'user',
-        highlight: false,
-    },
-    {
-        id: 11,
-        initials: 'رع',
-        firstName: 'ريم',
-        lastName: 'العلي',
-        fullName: 'ريم فهد العلي',
-        email: 'ريم.العلي@المكتبة.السعودية',
-        phone: '+966 50 887 2210',
-        age: '23',
-        regDate: '٠١ ديسمبر ٢٠٢٤',
-        role: 'user',
-        highlight: true,
-    },
-    {
-        id: 12,
-        initials: 'سم',
-        firstName: 'سلطان',
-        lastName: 'المالكي',
-        fullName: 'سلطان حسن المالكي',
-        email: 'سلطان.المالكي@المكتبة.السعودية',
-        phone: '+966 55 612 9087',
-        age: '34',
-        regDate: '٢٥ نوفمبر ٢٠٢٤',
-        role: 'user',
-        highlight: false,
-    },
-]
-
 export default function UsersManagement({ onNavigateHome }) {
-    const [users, setUsers] = useState(INITIAL_USERS)
+    const [users, setUsers] = useState([])
     const [search, setSearch] = useState('')
     const [currentPage, setCurrentPage] = useState(1)
     const [viewUser, setViewUser] = useState(null)
     const [editUser, setEditUser] = useState(null)
     const [deleteUser, setDeleteUser] = useState(null)
     const [roleTargetUser, setRoleTargetUser] = useState(null)
+
+    useEffect(() => {
+        let active = true
+        async function loadUsers() {
+            try {
+                const data = await apiRequest('/api/users')
+                if (active && data.users) setUsers(data.users)
+            } catch {
+                // ignore
+            }
+        }
+        loadUsers()
+        return () => {
+            active = false
+        }
+    }, [])
 
     const filteredUsers = users.filter((u) => {
         const q = search.trim().toLowerCase()
@@ -198,35 +56,49 @@ export default function UsersManagement({ onNavigateHome }) {
     const startIndex = (safePage - 1) * USERS_PER_PAGE
     const paginatedUsers = filteredUsers.slice(startIndex, startIndex + USERS_PER_PAGE)
 
-    const handleEditSubmit = (e) => {
+    const handleEditSubmit = async (e) => {
         e.preventDefault()
         if (!editUser) return
-        setUsers((prev) =>
-            prev.map((u) =>
-                u.id === editUser.id
-                    ? {
-                          ...editUser,
-                          fullName: `${editUser.firstName} ${editUser.lastName}`.trim(),
-                      }
-                    : u
-            )
-        )
-        setEditUser(null)
+        try {
+            const data = await apiRequest(`/api/users/${editUser.id}`, {
+                method: 'PUT',
+                body: JSON.stringify(editUser),
+            })
+            if (data.user) {
+                setUsers((prev) => prev.map((u) => (u.id === editUser.id ? data.user : u)))
+            }
+            setEditUser(null)
+        } catch {
+            // keep modal open
+        }
     }
 
-    const handleConfirmDelete = () => {
+    const handleConfirmDelete = async () => {
         if (!deleteUser) return
-        setUsers((prev) => prev.filter((u) => u.id !== deleteUser.id))
-        setDeleteUser(null)
+        try {
+            await apiRequest(`/api/users/${deleteUser.id}`, { method: 'DELETE' })
+            setUsers((prev) => prev.filter((u) => u.id !== deleteUser.id))
+            setDeleteUser(null)
+        } catch {
+            setDeleteUser(null)
+        }
     }
 
-    const handleConfirmRoleChange = () => {
+    const handleConfirmRoleChange = async () => {
         if (!roleTargetUser) return
         const nextRole = roleTargetUser.role === 'admin' ? 'user' : 'admin'
-        setUsers((prev) =>
-            prev.map((u) => (u.id === roleTargetUser.id ? { ...u, role: nextRole } : u))
-        )
-        setRoleTargetUser(null)
+        try {
+            const data = await apiRequest(`/api/users/${roleTargetUser.id}/role`, {
+                method: 'PATCH',
+                body: JSON.stringify({ role: nextRole }),
+            })
+            if (data.user) {
+                setUsers((prev) => prev.map((u) => (u.id === roleTargetUser.id ? data.user : u)))
+            }
+            setRoleTargetUser(null)
+        } catch {
+            setRoleTargetUser(null)
+        }
     }
 
     return (

@@ -5,7 +5,8 @@ import AdminDashboard from './Pages/AdminDashboard'
 function getAuthenticatedAdmin() {
   try {
     const raw = sessionStorage.getItem('library_user')
-    return raw ? JSON.parse(raw) : null
+    const parsed = raw ? JSON.parse(raw) : null
+    return parsed?.token ? parsed : null
   } catch {
     return null
   }

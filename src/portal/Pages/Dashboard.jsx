@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import libraryBG from '../../assets/Library.jpeg'
+import { apiRequest } from '../../utils/api'
 import {
     INITIAL_BORROW_HISTORY,
     INITIAL_BORROWS,
@@ -35,16 +36,16 @@ const EXPLORE_CATEGORIES = ['الكل', 'الأدب', 'التاريخ', 'الف�
 function getStoredUser() {
     try {
         const raw = sessionStorage.getItem('library_user')
-        if (!raw) return { name: 'سارة المنصور', email: 'sara.mansour@library.edu.sa', role: 'user' }
+        if (!raw) return { name: 'القارئ', email: '', role: 'user' }
         return JSON.parse(raw)
     } catch {
-        return { name: 'سارة المنصور', email: 'sara.mansour@library.edu.sa', role: 'user' }
+        return { name: 'القارئ', email: '', role: 'user' }
     }
 }
 
 export default function Dashboard() {
     const user = getStoredUser()
-    const userName = user.name || 'سارة المنصور'
+    const userName = user.name || 'القارئ'
     const initials = userName
         .split(' ')
         .filter(Boolean)
@@ -61,17 +62,45 @@ export default function Dashboard() {
 
     // Notifications & Toast
     const [showNotifications, setShowNotifications] = useState(false)
-    const [unreadCount, setUnreadCount] = useState(2)
+    const [notifications, setNotifications] = useState([])
     const [toast, setToast] = useState('')
+
+    const unreadCount = notifications.filter((n) => n.unread).length
+
+    useEffect(() => {
+        let active = true
+        async function loadReaderData() {
+            try {
+                const [booksRes, borrowsRes, resRes, notifRes] = await Promise.all([
+                    apiRequest('/api/books'),
+                    apiRequest('/api/my/borrowings'),
+                    apiRequest('/api/my/reservations'),
+                    apiRequest('/api/notifications'),
+                ])
+                if (!active) return
+                setBooks(booksRes.books || [])
+                setBorrows(borrowsRes.active || [])
+                setBorrowHistory(borrowsRes.history || [])
+                setReservations(resRes.reservations || [])
+                setNotifications(notifRes.notifications || [])
+            } catch (err) {
+                if (active) setToast(err.message)
+            }
+        }
+        loadReaderData()
+        return () => {
+            active = false
+        }
+    }, [])
 
     // Hero search
     const [heroSearch, setHeroSearch] = useState('')
 
     // Explore filters
     const [exploreSearch, setExploreSearch] = useState('')
-    const [onlyAvailable, setOnlyAvailable] = useState(true)
+    const [onlyAvailable, setOnlyAvailable] = useState(false)
     const [selectedCategory, setSelectedCategory] = useState('الكل')
-    const [selectedLanguages, setSelectedLanguages] = useState(['العربية'])
+    const [selectedLanguages, setSelectedLanguages] = useState(['العربية', 'الإنجليزية'])
     const [sortBy, setSortBy] = useState('newest')
 
     // Borrows tab
@@ -122,125 +151,120 @@ export default function Dashboard() {
         })
         .sort((a, b) => {
             if (sortBy === 'title') return a.title.localeCompare(b.title, 'ar')
-            return Number(b.year) - Number(a.year)
+            return Number(b.id) - Number(a.id)
         })
 
-    const handleBorrowFromModal = (book) => {
-        setBooks((prev) =>
-            prev.map((b) =>
-                b.id === book.id
-                    ? {
-                          ...b,
-                          copies: Math.max(0, b.copies - 1),
-                          status: b.copies - 1 <= 0 ? 'قائمة الانتظار' : b.copies - 1 <= 2 ? 'نسخ محدودة' : 'متاح',
-                      }
-                    : b
-            )
-        )
-        setBorrows((prev) => [
-            {
-                id: Date.now(),
-                bookId: book.id,
-                title: book.title,
-                author: book.author,
-                coverBg: book.coverBg,
-                status: 'سارية',
-                statusLabel: 'سارية',
-                dueText: 'تاريخ الاستحقاق: بعد 14 يوماً',
-                progress: 10,
-                progressLabel: '10% من المدة',
-                remainingLabel: '14 يوماً متبقية',
-                renewed: false,
-            },
-            ...prev,
-        ])
-        setSelectedBook(null)
-        triggerToast(`تم تسجيل استعارة "${book.title}" وإضافتها إلى استعاراتك`)
+    const exploreCategories = Array.from(
+        new Set([...EXPLORE_CATEGORIES, ...books.map((b) => b.category).filter(Boolean)])
+    )
+
+    const handleBorrowFromModal = async (book) => {
+        try {
+            const data = await apiRequest('/api/my/borrowings', {
+                method: 'POST',
+                body: JSON.stringify({ bookId: book.id }),
+            })
+            if (data.book) {
+                setBooks((prev) => prev.map((b) => (b.id === data.book.id ? data.book : b)))
+            }
+            if (data.borrow) {
+                setBorrows((prev) => [data.borrow, ...prev])
+            }
+            setSelectedBook(null)
+            triggerToast(`تم تسجيل استعارة "${book.title}" وإضافتها إلى استعاراتك`)
+        } catch (err) {
+            triggerToast(err.message)
+        }
     }
 
-    const handleReserveFromModal = (book) => {
-        setReservations((prev) => [
-            {
-                id: Date.now(),
-                bookId: book.id,
-                title: book.title,
-                author: book.author,
-                coverBg: book.coverBg,
-                reservedAt: 'تاريخ الحجز: اليوم',
-                status: book.copies > 0 ? 'ready' : 'waiting',
-                statusLabel: book.copies > 0 ? 'جاهز للاستلام' : 'قائمة الانتظار #1',
-                note:
-                    book.copies > 0
-                        ? 'نسختك محجوزة في مكتب الإعارة المركزي لمدة 48 ساعة قادمة.'
-                        : 'سيتم إشعارك فور توفر نسخة.',
-            },
-            ...prev,
-        ])
-        setSelectedBook(null)
-        triggerToast(`تم حجز كتاب "${book.title}" وإضافته إلى حجوزاتك`)
+    const handleReserveFromModal = async (book) => {
+        try {
+            const data = await apiRequest('/api/my/reservations', {
+                method: 'POST',
+                body: JSON.stringify({ bookId: book.id }),
+            })
+            if (data.reservation) {
+                setReservations((prev) => [data.reservation, ...prev])
+            }
+            setSelectedBook(null)
+            triggerToast(`تم حجز كتاب "${book.title}" وإضافته إلى حجوزاتك`)
+        } catch (err) {
+            triggerToast(err.message)
+        }
     }
 
-    const handleRenewBorrow = (id) => {
-        setBorrows((prev) =>
-            prev.map((item) =>
-                item.id === id
-                    ? {
-                          ...item,
-                          status: 'سارية',
-                          statusLabel: 'سارية (تم التجديد)',
-                          dueText: 'تم تمديد الاستحقاق 7 أيام إضافية',
-                          progress: 35,
-                          progressLabel: '35% من المدة',
-                          remainingLabel: '10 أيام متبقية',
-                          renewed: true,
-                      }
-                    : item
-            )
-        )
-        triggerToast('تم تجديد الإعارة بنجاح لمدة 7 أيام إضافية')
+    const handleRenewBorrow = async (id) => {
+        try {
+            const data = await apiRequest(`/api/my/borrowings/${id}/renew`, {
+                method: 'PATCH',
+            })
+            if (data.borrow) {
+                setBorrows((prev) => prev.map((item) => (item.id === id ? data.borrow : item)))
+            }
+            triggerToast('تم تجديد الإعارة بنجاح لمدة 7 أيام إضافية')
+        } catch (err) {
+            triggerToast(err.message)
+        }
     }
 
-    const handleReturnOrSettle = (borrow) => {
-        setBorrows((prev) => prev.filter((item) => item.id !== borrow.id))
-        setBorrowHistory((prev) => [
-            {
-                id: Date.now(),
-                bookId: borrow.bookId,
-                title: borrow.title,
-                author: borrow.author,
-                coverBg: borrow.coverBg,
-                returnedDate: 'تم الإرجاع وتسوية السجل اليوم',
-            },
-            ...prev,
-        ])
-        triggerToast(`تمت تسوية وإرجاع "${borrow.title}" بنجاح`)
+    const handleReturnOrSettle = async (borrow) => {
+        try {
+            const data = await apiRequest(`/api/my/borrowings/${borrow.id}/return`, {
+                method: 'PATCH',
+            })
+            setBorrows((prev) => prev.filter((item) => item.id !== borrow.id))
+            if (data.historyItem) {
+                setBorrowHistory((prev) => [data.historyItem, ...prev])
+            }
+            if (data.book) {
+                setBooks((prev) => prev.map((b) => (b.id === data.book.id ? data.book : b)))
+            }
+            triggerToast(`تمت تسوية وإرجاع "${borrow.title}" بنجاح`)
+        } catch (err) {
+            triggerToast(err.message)
+        }
     }
 
-    const handleCancelReservation = (id) => {
-        setReservations((prev) => prev.filter((r) => r.id !== id))
-        triggerToast('تم إلغاء الحجز بنجاح')
+    const handleCancelReservation = async (id) => {
+        try {
+            await apiRequest(`/api/my/reservations/${id}`, {
+                method: 'DELETE',
+            })
+            setReservations((prev) => prev.filter((r) => r.id !== id))
+            triggerToast('تم إلغاء الحجز بنجاح')
+        } catch (err) {
+            triggerToast(err.message)
+        }
     }
 
-    const handleConfirmPickup = (reservation) => {
-        setReservations((prev) => prev.filter((r) => r.id !== reservation.id))
-        setBorrows((prev) => [
-            {
-                id: Date.now(),
-                bookId: reservation.bookId,
-                title: reservation.title,
-                author: reservation.author,
-                coverBg: reservation.coverBg,
-                status: 'سارية',
-                statusLabel: 'سارية',
-                dueText: 'تم الاستلام • تاريخ الاستحقاق بعد 14 يوماً',
-                progress: 5,
-                progressLabel: '5% من المدة',
-                remainingLabel: '14 يوماً متبقية',
-                renewed: false,
-            },
-            ...prev,
-        ])
-        triggerToast(`تم تأكيد استلام "${reservation.title}" ونقله إلى استعاراتك`)
+    const handleConfirmPickup = async (reservation) => {
+        try {
+            const data = await apiRequest(`/api/my/reservations/${reservation.id}/pickup`, {
+                method: 'POST',
+            })
+            setReservations((prev) => prev.filter((r) => r.id !== reservation.id))
+            const [borrowsRes] = await Promise.all([apiRequest('/api/my/borrowings')])
+            setBorrows(borrowsRes.active || [])
+            if (data.book) {
+                setBooks((prev) => prev.map((b) => (b.id === data.book.id ? data.book : b)))
+            }
+            triggerToast(`تم تأكيد استلام "${reservation.title}" ونقله إلى استعاراتك`)
+        } catch (err) {
+            triggerToast(err.message)
+        }
+    }
+
+    const handleToggleNotifications = async () => {
+        const nextOpen = !showNotifications
+        setShowNotifications(nextOpen)
+        if (nextOpen && unreadCount > 0) {
+            try {
+                await apiRequest('/api/notifications/read-all', { method: 'PATCH' })
+                setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })))
+            } catch {
+                // ignore non-critical notification sync error
+            }
+        }
     }
 
     const handleLogout = () => {
@@ -297,10 +321,7 @@ export default function Dashboard() {
                         <div className="relative">
                             <button
                                 type="button"
-                                onClick={() => {
-                                    setShowNotifications((prev) => !prev)
-                                    setUnreadCount(0)
-                                }}
+                                onClick={handleToggleNotifications}
                                 className="relative w-11 h-11 rounded-[10px] border border-[#E3E9E5] bg-white hover:bg-[#F5F7F5] flex items-center justify-center cursor-pointer transition-colors"
                                 title="الإشعارات"
                             >
@@ -317,12 +338,25 @@ export default function Dashboard() {
                                     <p className="text-xs font-semibold text-[#263431] pb-2 border-b border-[#E3E9E5]">
                                         الإشعارات
                                     </p>
-                                    <div className="p-2 rounded-lg bg-[#E3F2EA]/60 text-xs text-[#263431]">
-                                        كتاب &quot;مقدمة ابن خلدون&quot; جاهز للاستلام في مكتب الإعارة.
-                                    </div>
-                                    <div className="p-2 rounded-lg bg-[#FBF1DC]/70 text-xs text-[#8A5A12]">
-                                        تنبيه: موعد إرجاع &quot;العمارة الإسلامية&quot; غداً.
-                                    </div>
+                                    {notifications.length === 0 ? (
+                                        <p className="text-xs text-[#687773] py-2 text-center">
+                                            لا توجد إشعارات جديدة
+                                        </p>
+                                    ) : (
+                                        notifications.slice(0, 5).map((n) => (
+                                            <button
+                                                key={n.id}
+                                                type="button"
+                                                onClick={() => {
+                                                    if (n.target) setActiveSection(n.target)
+                                                    setShowNotifications(false)
+                                                }}
+                                                className="w-full text-right p-2 rounded-lg bg-[#E3F2EA]/60 hover:bg-[#E3F2EA] text-xs text-[#263431] cursor-pointer block"
+                                            >
+                                                {n.title}
+                                            </button>
+                                        ))
+                                    )}
                                 </div>
                             )}
                         </div>
@@ -526,38 +560,44 @@ export default function Dashboard() {
                                 </button>
                             </div>
 
-                            <div className="flex gap-6 overflow-x-auto pb-2">
-                                {newArrivals.map((book) => (
-                                    <button
-                                        key={book.id}
-                                        type="button"
-                                        onClick={() => setSelectedBook(book)}
-                                        className="w-[208px] shrink-0 bg-white border border-[#E3E9E5] rounded-xl p-3 shadow-[0_1px_2px_rgba(35,75,74,0.05)] hover:shadow-md transition-all flex flex-col gap-3 text-right cursor-pointer"
-                                    >
-                                        <div
-                                            className={`w-full h-[273px] rounded-lg ${book.coverBg} text-white p-4 flex flex-col justify-between`}
+                            {newArrivals.length === 0 ? (
+                                <div className="bg-white border border-[#E3E9E5] rounded-xl p-8 text-center text-sm text-[#687773]">
+                                    لا توجد كتب مضافة حالياً.
+                                </div>
+                            ) : (
+                                <div className="flex gap-6 overflow-x-auto pb-2">
+                                    {newArrivals.map((book) => (
+                                        <button
+                                            key={book.id}
+                                            type="button"
+                                            onClick={() => setSelectedBook(book)}
+                                            className="w-[208px] shrink-0 bg-white border border-[#E3E9E5] rounded-xl p-3 shadow-[0_1px_2px_rgba(35,75,74,0.05)] hover:shadow-md transition-all flex flex-col gap-3 text-right cursor-pointer"
                                         >
-                                            <span className="text-[10px] bg-white/15 px-2 py-0.5 rounded self-start">
-                                                {book.category}
-                                            </span>
-                                            <span className="text-sm font-bold text-center leading-relaxed">
-                                                {book.title}
-                                            </span>
-                                            <span className="text-[11px] text-white/75 text-center border-t border-white/15 pt-2">
-                                                {book.author}
-                                            </span>
-                                        </div>
+                                            <div
+                                                className={`w-full h-[273px] rounded-lg ${book.coverBg} text-white p-4 flex flex-col justify-between`}
+                                            >
+                                                <span className="text-[10px] bg-white/15 px-2 py-0.5 rounded self-start">
+                                                    {book.category}
+                                                </span>
+                                                <span className="text-sm font-bold text-center leading-relaxed">
+                                                    {book.title}
+                                                </span>
+                                                <span className="text-[11px] text-white/75 text-center border-t border-white/15 pt-2">
+                                                    {book.author}
+                                                </span>
+                                            </div>
 
-                                        <div className="space-y-1">
-                                            <BookStatusBadge status={book.status} />
-                                            <h3 className="text-[14px] font-medium text-[#263431] line-clamp-2 pt-0.5">
-                                                {book.title}
-                                            </h3>
-                                            <p className="text-[13px] text-[#687773]">{book.author}</p>
-                                        </div>
-                                    </button>
-                                ))}
-                            </div>
+                                            <div className="space-y-1">
+                                                <BookStatusBadge status={book.status} />
+                                                <h3 className="text-[14px] font-medium text-[#263431] line-clamp-2 pt-0.5">
+                                                    {book.title}
+                                                </h3>
+                                                <p className="text-[13px] text-[#687773]">{book.author}</p>
+                                            </div>
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
                         </section>
 
                         {/* Section - مقترح لك */}
@@ -581,7 +621,12 @@ export default function Dashboard() {
                                 </button>
                             </div>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                            {suggestedBooks.length === 0 ? (
+                                <div className="bg-white/80 border border-[#E3E9E5] rounded-xl p-6 text-center text-sm text-[#687773]">
+                                    ستظهر الكتب المقترحة هنا بمجرد إضافة كتب إلى المكتبة.
+                                </div>
+                            ) : (
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                                 {suggestedBooks.map((book) => (
                                     <button
                                         key={book.id}
@@ -602,7 +647,8 @@ export default function Dashboard() {
                                         </div>
                                     </button>
                                 ))}
-                            </div>
+                                </div>
+                            )}
                         </section>
                     </div>
                 </main>
@@ -670,7 +716,7 @@ export default function Dashboard() {
                             <div className="space-y-2">
                                 <h3 className="text-[14px] font-medium text-[#263431]">التصنيف</h3>
                                 <div className="flex flex-wrap gap-2">
-                                    {EXPLORE_CATEGORIES.map((cat) => (
+                                    {exploreCategories.map((cat) => (
                                         <button
                                             key={cat}
                                             type="button"
@@ -1043,7 +1089,7 @@ export default function Dashboard() {
                             <div className="flex items-center justify-between p-3 rounded-xl bg-[#F5F7F5]">
                                 <span className="text-[#687773]">البريد الإلكتروني</span>
                                 <span dir="ltr" className="font-mono text-[#263431]">
-                                    {user.email || 'sara.mansour@library.edu.sa'}
+                                    {user.email || '—'}
                                 </span>
                             </div>
                             <div className="flex items-center justify-between p-3 rounded-xl bg-[#F5F7F5]">

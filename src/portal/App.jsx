@@ -5,7 +5,8 @@ import Dashboard from './Pages/Dashboard'
 function getAuthenticatedUser() {
   try {
     const raw = sessionStorage.getItem('library_user')
-    return raw ? JSON.parse(raw) : null
+    const parsed = raw ? JSON.parse(raw) : null
+    return parsed?.token ? parsed : null
   } catch {
     return null
   }

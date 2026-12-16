@@ -1,12 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Lock, Mail, MailCheck, ShieldCheck, X } from 'lucide-react'
+import { apiRequest, setStoredSession } from '../utils/api'
 
-export default function OtpModal({ isOpen, onClose, email, role = 'user' }) {
+export default function OtpModal({
+    isOpen,
+    onClose,
+    email,
+    phone = '',
+    channel = 'gmail',
+    target = '',
+    role = 'user',
+    demoOtp = '',
+}) {
     const [otp, setOtp] = useState(['', '', '', '', '', ''])
     const [otpError, setOtpError] = useState('')
     const [isVerified] = useState(false)
+    const [isSubmitting, setIsSubmitting] = useState(false)
+    const [resentOtp, setResentOtp] = useState('')
     const [secondsLeft, setSecondsLeft] = useState(105)
     const inputRefs = useRef([])
+    const otpHint = resentOtp || demoOtp
 
     useEffect(() => {
         if (!isOpen) return
@@ -62,7 +75,7 @@ export default function OtpModal({ isOpen, onClose, email, role = 'user' }) {
         inputRefs.current[focusIndex]?.focus()
     }
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault()
         const firstEmpty = otp.findIndex((d) => !d)
         if (firstEmpty !== -1) {
@@ -70,14 +83,47 @@ export default function OtpModal({ isOpen, onClose, email, role = 'user' }) {
             inputRefs.current[firstEmpty]?.focus()
             return
         }
-        setOtpError('')
-        const displayName = email?.includes('@') ? email.split('@')[0] : email
-        sessionStorage.setItem(
-            'library_user',
-            JSON.stringify({ email, name: displayName || 'عمر وليد', role })
-        )
-        onClose()
-        window.location.href = role === 'admin' ? '/admin.html' : '/portal.html'
+        try {
+            setIsSubmitting(true)
+            setOtpError('')
+            const data = await apiRequest('/api/auth/verify-otp', {
+                method: 'POST',
+                body: JSON.stringify({
+                    email,
+                    code: otp.join(''),
+                }),
+            })
+            setStoredSession({
+                token: data.token,
+                ...data.user,
+            })
+            const targetRole = data.user?.role || role
+            onClose()
+            window.location.href = targetRole === 'admin' ? '/admin.html' : '/portal.html'
+        } catch (err) {
+            setOtpError(err.message)
+        } finally {
+            setIsSubmitting(false)
+        }
+    }
+
+    const handleResend = async () => {
+        try {
+            const data = await apiRequest('/api/auth/resend-otp', {
+                method: 'POST',
+                body: JSON.stringify({
+                    email,
+                    phone,
+                    channel: channel === 'sms' ? 'sms' : 'email',
+                    purpose: 'login',
+                }),
+            })
+            if (data.demoOtp) setResentOtp(data.demoOtp)
+            setSecondsLeft(105)
+            setOtpError('')
+        } catch (err) {
+            setOtpError(err.message)
+        }
     }
 
     return (
@@ -113,15 +159,21 @@ export default function OtpModal({ isOpen, onClose, email, role = 'user' }) {
                         </span>
                     </div>
 
-                    <h3 className="text-2xl font-bold text-slate-900">تأكيد رمز التحقق عبر Gmail</h3>
+                    <h3 className="text-2xl font-bold text-slate-900">
+                        {channel === 'sms' ? 'تأكيد رمز التحقق عبر الهاتف' : 'تأكيد رمز التحقق عبر Gmail'}
+                    </h3>
 
                     <p className="text-sm text-slate-500 max-w-sm mx-auto leading-relaxed">
-                        تم إرسال رمز تحقق مؤقت مكون من 6 أرقام إلى بريدك الإلكتروني المعتمد عبر Google:
+                        {channel === 'sms'
+                            ? 'تم إرسال رمز تحقق مؤقت مكون من 6 أرقام إلى رقم هاتفك المسجل:'
+                            : 'تم إرسال رمز تحقق مؤقت مكون من 6 أرقام إلى بريدك الإلكتروني المعتمد عبر Gmail:'}
                     </p>
 
                     <div className="inline-flex items-center gap-3 px-4 py-2.5 rounded-xl bg-[#eef5f3] border border-[#d6e7e2] text-xs">
                         <Mail className="w-4 h-4 text-[#1a3f3a]" />
-                        <span dir="ltr" className="font-mono text-sm text-slate-800">{email}</span>
+                        <span dir="ltr" className="font-mono text-sm text-slate-800">
+                            {target || email}
+                        </span>
                         <button
                             type="button"
                             onClick={onClose}
@@ -152,6 +204,12 @@ export default function OtpModal({ isOpen, onClose, email, role = 'user' }) {
                                 <span className="font-bold text-slate-800 text-sm">أدخل رمز التحقق (OTP)</span>
                                 <span className="text-slate-400">صالح لمدة ١٠ دقائق</span>
                             </div>
+
+                            {otpHint && (
+                                <div className="text-center text-xs text-[#1a3f3a] bg-[#eef5f3] border border-[#d6e7e2] rounded-xl py-1.5 px-3">
+                                    رمز التحقق المرسل: <span dir="ltr" className="font-mono font-bold tracking-widest">{otpHint}</span>
+                                </div>
+                            )}
 
                             <div dir="ltr" className="grid grid-cols-6 gap-2.5 sm:gap-3">
                                 {otp.map((digit, index) => (
@@ -191,7 +249,7 @@ export default function OtpModal({ isOpen, onClose, email, role = 'user' }) {
                                 </div>
                                 <button
                                     type="button"
-                                    onClick={() => setSecondsLeft(105)}
+                                    onClick={handleResend}
                                     className="text-[#1a3f3a] font-semibold hover:underline cursor-pointer transition"
                                 >
                                     لم يصلك الرمز؟ إعادة الإرسال
@@ -201,9 +259,10 @@ export default function OtpModal({ isOpen, onClose, email, role = 'user' }) {
 
                         <button
                             type="submit"
-                            className="w-full py-3.5 rounded-2xl bg-[#1a3f3a] hover:bg-[#14332f] text-white text-sm font-bold flex items-center justify-center gap-2 shadow-lg shadow-[#1a3f3a]/20 cursor-pointer transition"
+                            disabled={isSubmitting}
+                            className="w-full py-3.5 rounded-2xl bg-[#1a3f3a] hover:bg-[#14332f] disabled:opacity-60 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-lg shadow-[#1a3f3a]/20 cursor-pointer transition"
                         >
-                            <span>تأكيد الرمز والمتابعة</span>
+                            <span>{isSubmitting ? 'جاري التأكيد...' : 'تأكيد الرمز والمتابعة'}</span>
                             <ArrowLeft className="w-4 h-4" />
                         </button>
                     </form>
