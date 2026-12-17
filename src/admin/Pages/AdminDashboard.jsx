@@ -120,7 +120,7 @@ export default function AdminDashboard() {
                 >
                     <aside
                         onClick={(e) => e.stopPropagation()}
-                        className="w-72 max-w-[85vw] h-full bg-white flex flex-col justify-between shadow-xl"
+                        className="w-72 max-w-[85vw] h-full bg-white flex flex-col justify-between shadow-xl overflow-y-auto"
                     >
                         <div className="flex flex-col">
                             <div className="p-6 flex items-center justify-between">
@@ -241,8 +241,8 @@ export default function AdminDashboard() {
             {/* المحتوى الرئيسي */}
             <div className="lg:pr-72">
                 <header className="fixed top-0 right-0 lg:right-72 left-0 z-40 bg-white/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
-                    <div className="h-16 w-full px-4 sm:px-6 flex items-center justify-between">
-                        <div className="flex items-center gap-3 text-right">
+                    <div className="h-16 w-full px-4 sm:px-6 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-3 text-right min-w-0 flex-1">
                             <button
                                 type="button"
                                 onClick={() => setMobileMenuOpen(true)}

@@ -362,7 +362,7 @@ export default function Dashboard() {
             </header>
 
             {/* Mobile Nav */}
-            <div className="md:hidden bg-white border-b border-[#E3E9E5] px-4 py-2 flex items-center gap-2 overflow-x-auto">
+            <div className="md:hidden sticky top-[65px] z-30 bg-white/95 backdrop-blur-sm border-b border-[#E3E9E5] px-4 py-2 flex items-center gap-2 overflow-x-auto">
                 {READER_NAV.map((item) => (
                     <button
                         key={item.id}
@@ -566,7 +566,7 @@ export default function Dashboard() {
                                     لا توجد كتب مضافة حالياً.
                                 </div>
                             ) : (
-                                <div className="flex gap-6 overflow-x-auto pb-2">
+                                <div className="flex gap-6 overflow-x-auto pb-2 snap-x snap-mandatory">
                                     {newArrivals.map((book) => (
                                         <button
                                             key={book.id}

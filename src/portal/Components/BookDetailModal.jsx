@@ -13,7 +13,7 @@ export default function BookDetailModal({ book, hasOverdue = false, onClose, onB
             <div
                 dir="rtl"
                 onClick={(e) => e.stopPropagation()}
-                className="relative w-full max-w-2xl bg-white rounded-2xl border border-[#E3E9E5] shadow-2xl overflow-hidden"
+                className="relative w-full max-w-2xl bg-white rounded-2xl border border-[#E3E9E5] shadow-2xl overflow-y-auto max-h-[90vh]"
             >
                 <button
                     type="button"

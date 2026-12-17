@@ -569,7 +569,7 @@ export default function BorrowingManagement() {
                 >
                     <div
                         onClick={(e) => e.stopPropagation()}
-                        className="bg-white w-full max-w-lg rounded-2xl border border-[#E3E9E5] shadow-xl overflow-hidden"
+                        className="bg-white w-full max-w-lg rounded-2xl border border-[#E3E9E5] shadow-xl overflow-y-auto max-h-[90vh]"
                     >
                         <div className="px-6 py-5 border-b border-[#E3E9E5] flex items-center justify-between bg-[#F5F7F5]/50">
                             <div className="flex items-center gap-3">
@@ -712,7 +712,7 @@ export default function BorrowingManagement() {
                 >
                     <div
                         onClick={(e) => e.stopPropagation()}
-                        className="bg-white w-full max-w-lg rounded-2xl border border-[#E3E9E5] shadow-xl overflow-hidden"
+                        className="bg-white w-full max-w-lg rounded-2xl border border-[#E3E9E5] shadow-xl overflow-y-auto max-h-[90vh]"
                     >
                         <div className="px-6 py-5 border-b border-[#E3E9E5] flex items-center justify-between bg-[#F5F7F5]/50">
                             <div className="flex items-center gap-3">

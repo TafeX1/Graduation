@@ -315,7 +315,7 @@ export default function AdminSettings({ onNavigateHome }) {
                 >
                     <div
                         onClick={(e) => e.stopPropagation()}
-                        className="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden"
+                        className="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-y-auto max-h-[90vh]"
                     >
                         <div className="px-6 py-5 bg-[#e7f7f2] flex items-center justify-between">
                             <div className="flex items-center gap-3">

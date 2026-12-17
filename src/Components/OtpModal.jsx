@@ -131,7 +131,7 @@ export default function OtpModal({
             <div
                 dir="rtl"
                 onClick={(e) => e.stopPropagation()}
-                className="relative w-full max-w-lg bg-gradient-to-b from-[#f1f7f5] via-white to-white rounded-3xl shadow-2xl border border-slate-100 px-6 pt-8 pb-6 sm:px-9 sm:pt-9 sm:pb-7 space-y-6"
+                className="relative w-full max-w-lg bg-gradient-to-b from-[#f1f7f5] via-white to-white rounded-3xl shadow-2xl border border-slate-100 px-6 pt-8 pb-6 sm:px-9 sm:pt-9 sm:pb-7 space-y-6 max-h-[90vh] overflow-y-auto"
             >
                 <button
                     type="button"

@@ -298,7 +298,7 @@ export default function UsersManagement({ onNavigateHome }) {
                 >
                     <div
                         onClick={(e) => e.stopPropagation()}
-                        className="bg-white rounded-xl shadow-xl max-w-lg w-full overflow-hidden"
+                        className="bg-white rounded-xl shadow-xl max-w-lg w-full overflow-y-auto max-h-[90vh]"
                     >
                         <div className="px-6 py-4 bg-[#e7f7f2] flex items-center justify-between">
                             <div className="flex items-center gap-2 text-[#073434]">
@@ -391,7 +391,7 @@ export default function UsersManagement({ onNavigateHome }) {
                 >
                     <div
                         onClick={(e) => e.stopPropagation()}
-                        className="bg-white rounded-xl shadow-xl max-w-lg w-full overflow-hidden"
+                        className="bg-white rounded-xl shadow-xl max-w-lg w-full overflow-y-auto max-h-[90vh]"
                     >
                         <div className="px-6 py-4 bg-[#e7f7f2] flex items-center justify-between">
                             <div className="flex items-center gap-2 text-[#073434]">
@@ -527,7 +527,7 @@ export default function UsersManagement({ onNavigateHome }) {
                 >
                     <div
                         onClick={(e) => e.stopPropagation()}
-                        className="bg-white rounded-xl shadow-xl max-w-md w-full p-8 flex flex-col items-center text-center"
+                        className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 sm:p-8 flex flex-col items-center text-center max-h-[90vh] overflow-y-auto"
                     >
                         <div className="w-14 h-14 rounded-full bg-[#ffdad6] text-[#ba1a1a] flex items-center justify-center mb-4">
                             <AlertTriangle className="w-7 h-7" />
