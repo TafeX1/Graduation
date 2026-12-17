@@ -17,6 +17,7 @@ import {
     BookOpen,
     CheckCircle2,
     Clock,
+    Heart,
     LogOut,
     Search,
     User,
@@ -27,7 +28,7 @@ const READER_NAV = [
     { id: 'explore', label: 'استكشاف الكتب' },
     { id: 'borrows', label: 'استعاراتي' },
     { id: 'reservations', label: 'حجوزاتي' },
-    { id: 'account', label: 'حسابي' },
+    { id: 'favorites', label: 'المفضلة' },
 ]
 
 const HERO_CATEGORIES = ['الأدب العربي', 'التاريخ الإسلامي', 'الفلسفة والمنطق', 'العمارة والفنون']
@@ -59,6 +60,15 @@ export default function Dashboard() {
     const [borrowHistory, setBorrowHistory] = useState(INITIAL_BORROW_HISTORY)
     const [reservations, setReservations] = useState(INITIAL_RESERVATIONS)
     const [selectedBook, setSelectedBook] = useState(null)
+    const favoritesStorageKey = `library_favorites_${user.id || user.email || 'guest'}`
+    const [favoriteIds, setFavoriteIds] = useState(() => {
+        try {
+            const raw = localStorage.getItem(`library_favorites_${user.id || user.email || 'guest'}`)
+            return raw ? JSON.parse(raw) : []
+        } catch {
+            return []
+        }
+    })
 
     // Notifications & Toast
     const [showNotifications, setShowNotifications] = useState(false)
@@ -112,6 +122,27 @@ export default function Dashboard() {
         setToast({ message, type })
         setTimeout(() => setToast(null), 3800)
     }
+
+    const toggleFavorite = (book, e) => {
+        if (e) e.stopPropagation()
+        setFavoriteIds((prev) => {
+            const exists = prev.includes(book.id)
+            const next = exists ? prev.filter((id) => id !== book.id) : [...prev, book.id]
+            try {
+                localStorage.setItem(favoritesStorageKey, JSON.stringify(next))
+            } catch {
+                // ignore storage errors
+            }
+            triggerToast(
+                exists
+                    ? `تمت إزالة "${book.title}" من المفضلة`
+                    : `تمت إضافة "${book.title}" إلى المفضلة`
+            )
+            return next
+        })
+    }
+
+    const favoriteBooks = books.filter((b) => favoriteIds.includes(b.id))
 
     const handleHeroSearchSubmit = (e) => {
         e.preventDefault()
@@ -576,44 +607,68 @@ export default function Dashboard() {
                                 </div>
                             ) : (
                                 <div className="flex gap-6 overflow-x-auto pb-2 snap-x snap-mandatory">
-                                    {newArrivals.map((book) => (
-                                        <button
-                                            key={book.id}
-                                            type="button"
-                                            onClick={() => setSelectedBook(book)}
-                                            className="w-[208px] shrink-0 bg-white border border-[#E3E9E5] rounded-xl p-3 shadow-[0_1px_2px_rgba(35,75,74,0.05)] hover:shadow-md transition-all flex flex-col gap-3 text-right cursor-pointer"
-                                        >
-                                            {book.coverImage ? (
-                                                <img
-                                                    src={book.coverImage}
-                                                    alt={book.title}
-                                                    className="w-full h-[273px] rounded-lg object-cover border border-[#E3E9E5]"
-                                                />
-                                            ) : (
-                                                <div
-                                                    className={`w-full h-[273px] rounded-lg ${book.coverBg} text-white p-4 flex flex-col justify-between`}
-                                                >
-                                                    <span className="text-[10px] bg-white/15 px-2 py-0.5 rounded self-start">
-                                                        {book.category}
-                                                    </span>
-                                                    <span className="text-sm font-bold text-center leading-relaxed">
-                                                        {book.title}
-                                                    </span>
-                                                    <span className="text-[11px] text-white/75 text-center border-t border-white/15 pt-2">
-                                                        {book.author}
-                                                    </span>
+                                    {newArrivals.map((book) => {
+                                        const isFav = favoriteIds.includes(book.id)
+                                        return (
+                                            <div
+                                                key={book.id}
+                                                role="button"
+                                                tabIndex={0}
+                                                onClick={() => setSelectedBook(book)}
+                                                onKeyDown={(e) => {
+                                                    if (e.key === 'Enter' || e.key === ' ') {
+                                                        e.preventDefault()
+                                                        setSelectedBook(book)
+                                                    }
+                                                }}
+                                                className="w-[208px] shrink-0 bg-white border border-[#E3E9E5] rounded-xl p-3 shadow-[0_1px_2px_rgba(35,75,74,0.05)] hover:shadow-md transition-all flex flex-col gap-3 text-right cursor-pointer snap-start"
+                                            >
+                                                <div className="relative">
+                                                    <button
+                                                        type="button"
+                                                        onClick={(e) => toggleFavorite(book, e)}
+                                                        title={isFav ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}
+                                                        className="absolute top-2.5 left-2.5 z-10 w-8 h-8 rounded-full bg-white/95 shadow-sm flex items-center justify-center cursor-pointer hover:scale-105 transition-transform"
+                                                    >
+                                                        <Heart
+                                                            className={`w-4 h-4 ${
+                                                                isFav ? 'fill-[#A33A3A] text-[#A33A3A]' : 'text-[#687773]'
+                                                            }`}
+                                                        />
+                                                    </button>
+                                                    {book.coverImage ? (
+                                                        <img
+                                                            src={book.coverImage}
+                                                            alt={book.title}
+                                                            className="w-full h-[273px] rounded-lg object-cover border border-[#E3E9E5]"
+                                                        />
+                                                    ) : (
+                                                        <div
+                                                            className={`w-full h-[273px] rounded-lg ${book.coverBg} text-white p-4 flex flex-col justify-between`}
+                                                        >
+                                                            <span className="text-[10px] bg-white/15 px-2 py-0.5 rounded self-start">
+                                                                {book.category}
+                                                            </span>
+                                                            <span className="text-sm font-bold text-center leading-relaxed">
+                                                                {book.title}
+                                                            </span>
+                                                            <span className="text-[11px] text-white/75 text-center border-t border-white/15 pt-2">
+                                                                {book.author}
+                                                            </span>
+                                                        </div>
+                                                    )}
                                                 </div>
-                                            )}
 
-                                            <div className="space-y-1">
-                                                <BookStatusBadge status={book.status} />
-                                                <h3 className="text-[14px] font-medium text-[#263431] line-clamp-2 pt-0.5">
-                                                    {book.title}
-                                                </h3>
-                                                <p className="text-[13px] text-[#687773]">{book.author}</p>
+                                                <div className="space-y-1">
+                                                    <BookStatusBadge status={book.status} />
+                                                    <h3 className="text-[14px] font-medium text-[#263431] line-clamp-2 pt-0.5">
+                                                        {book.title}
+                                                    </h3>
+                                                    <p className="text-[13px] text-[#687773]">{book.author}</p>
+                                                </div>
                                             </div>
-                                        </button>
-                                    ))}
+                                        )
+                                    })}
                                 </div>
                             )}
                         </section>
@@ -782,44 +837,68 @@ export default function Dashboard() {
 
                         {/* Section - نتائج الكتب */}
                         <section className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-4">
-                            {filteredExploreBooks.map((book) => (
-                                <button
-                                    key={book.id}
-                                    type="button"
-                                    onClick={() => setSelectedBook(book)}
-                                    className="bg-white border border-[#E3E9E5] rounded-xl p-3 shadow-[0_1px_2px_rgba(35,75,74,0.05)] hover:shadow-md transition-all flex flex-col gap-3 text-right cursor-pointer"
-                                >
-                                    {book.coverImage ? (
-                                        <img
-                                            src={book.coverImage}
-                                            alt={book.title}
-                                            className="w-full h-[199px] rounded-lg object-cover border border-[#E3E9E5]"
-                                        />
-                                    ) : (
-                                        <div
-                                            className={`w-full h-[199px] rounded-lg ${book.coverBg} text-white p-3 flex flex-col justify-between`}
-                                        >
-                                            <span className="text-[9px] bg-white/15 px-1.5 py-0.5 rounded self-start">
-                                                {book.category}
-                                            </span>
-                                            <span className="text-xs font-bold text-center leading-snug">
-                                                {book.title}
-                                            </span>
-                                            <span className="text-[10px] text-white/75 text-center border-t border-white/15 pt-1">
-                                                {book.author}
-                                            </span>
+                            {filteredExploreBooks.map((book) => {
+                                const isFav = favoriteIds.includes(book.id)
+                                return (
+                                    <div
+                                        key={book.id}
+                                        role="button"
+                                        tabIndex={0}
+                                        onClick={() => setSelectedBook(book)}
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter' || e.key === ' ') {
+                                                e.preventDefault()
+                                                setSelectedBook(book)
+                                            }
+                                        }}
+                                        className="bg-white border border-[#E3E9E5] rounded-xl p-3 shadow-[0_1px_2px_rgba(35,75,74,0.05)] hover:shadow-md transition-all flex flex-col gap-3 text-right cursor-pointer"
+                                    >
+                                        <div className="relative">
+                                            <button
+                                                type="button"
+                                                onClick={(e) => toggleFavorite(book, e)}
+                                                title={isFav ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}
+                                                className="absolute top-2 left-2 z-10 w-8 h-8 rounded-full bg-white/95 shadow-sm flex items-center justify-center cursor-pointer hover:scale-105 transition-transform"
+                                            >
+                                                <Heart
+                                                    className={`w-4 h-4 ${
+                                                        isFav ? 'fill-[#A33A3A] text-[#A33A3A]' : 'text-[#687773]'
+                                                    }`}
+                                                />
+                                            </button>
+                                            {book.coverImage ? (
+                                                <img
+                                                    src={book.coverImage}
+                                                    alt={book.title}
+                                                    className="w-full h-[199px] rounded-lg object-cover border border-[#E3E9E5]"
+                                                />
+                                            ) : (
+                                                <div
+                                                    className={`w-full h-[199px] rounded-lg ${book.coverBg} text-white p-3 flex flex-col justify-between`}
+                                                >
+                                                    <span className="text-[9px] bg-white/15 px-1.5 py-0.5 rounded self-start">
+                                                        {book.category}
+                                                    </span>
+                                                    <span className="text-xs font-bold text-center leading-snug">
+                                                        {book.title}
+                                                    </span>
+                                                    <span className="text-[10px] text-white/75 text-center border-t border-white/15 pt-1">
+                                                        {book.author}
+                                                    </span>
+                                                </div>
+                                            )}
                                         </div>
-                                    )}
 
-                                    <div className="space-y-1">
-                                        <BookStatusBadge status={book.status} />
-                                        <h3 className="text-[14px] font-medium text-[#263431] line-clamp-1 pt-0.5">
-                                            {book.title}
-                                        </h3>
-                                        <p className="text-[12px] text-[#687773] truncate">{book.author}</p>
+                                        <div className="space-y-1">
+                                            <BookStatusBadge status={book.status} />
+                                            <h3 className="text-[14px] font-medium text-[#263431] line-clamp-1 pt-0.5">
+                                                {book.title}
+                                            </h3>
+                                            <p className="text-[12px] text-[#687773] truncate">{book.author}</p>
+                                        </div>
                                     </div>
-                                </button>
-                            ))}
+                                )
+                            })}
                             {filteredExploreBooks.length === 0 && (
                                 <div className="col-span-full bg-white border border-[#E3E9E5] rounded-xl p-10 text-center text-sm text-[#687773]">
                                     لا توجد كتب مطابقة للفلاتر المختارة.
@@ -1148,7 +1227,102 @@ export default function Dashboard() {
                 </main>
             )}
 
-            {/* 5. القارئ — حسابي */}
+            {/* 5. القارئ — المفضلة */}
+            {!selectedBook && activeSection === 'favorites' && (
+                <main className="flex-1 max-w-[1200px] w-full mx-auto px-4 sm:px-6 py-8 pb-20 space-y-6">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="space-y-1">
+                            <h1 className="text-[28px] font-semibold text-[#263431]">المفضلة</h1>
+                            <p className="text-[14px] text-[#687773]">
+                                الكتب المحفوظة في قائمة القراءة الخاصة بك ({favoriteBooks.length} كتب)
+                            </p>
+                        </div>
+                    </div>
+
+                    {favoriteBooks.length === 0 ? (
+                        <div className="bg-white border border-[#E3E9E5] rounded-xl p-12 text-center space-y-4">
+                            <div className="w-14 h-14 rounded-full bg-[#F5F7F5] text-[#687773] flex items-center justify-center mx-auto">
+                                <Heart className="w-7 h-7" />
+                            </div>
+                            <div className="space-y-1">
+                                <h2 className="text-[18px] font-semibold text-[#263431]">
+                                    قائمة المفضلة فارغة
+                                </h2>
+                                <p className="text-[14px] text-[#687773]">
+                                    يمكنك حفظ أي كتاب في قائمتك بالضغط على رمز القلب الموجود على غلاف الكتاب.
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setActiveSection('explore')}
+                                className="px-5 py-2.5 rounded-[10px] bg-[#234B4A] hover:bg-[#1B3B3A] text-white text-[14px] font-medium cursor-pointer transition-colors"
+                            >
+                                استكشاف الكتب
+                            </button>
+                        </div>
+                    ) : (
+                        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                            {favoriteBooks.map((book) => (
+                                <div
+                                    key={book.id}
+                                    role="button"
+                                    tabIndex={0}
+                                    onClick={() => setSelectedBook(book)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter' || e.key === ' ') {
+                                            e.preventDefault()
+                                            setSelectedBook(book)
+                                        }
+                                    }}
+                                    className="bg-white border border-[#E3E9E5] rounded-xl p-4 shadow-[0_1px_2px_rgba(35,75,74,0.05)] hover:shadow-md transition-all flex flex-col gap-3 text-right cursor-pointer"
+                                >
+                                    <div className="relative w-full h-[300px] sm:h-[320px] rounded-lg overflow-hidden bg-[#F5F7F5] border border-[#E3E9E5]">
+                                        <button
+                                            type="button"
+                                            onClick={(e) => toggleFavorite(book, e)}
+                                            title="إزالة من المفضلة"
+                                            className="absolute top-3 left-3 z-10 w-9 h-9 rounded-full bg-white shadow-sm flex items-center justify-center cursor-pointer hover:scale-105 transition-transform"
+                                        >
+                                            <Heart className="w-4 h-4 fill-[#A33A3A] text-[#A33A3A]" />
+                                        </button>
+
+                                        {book.coverImage ? (
+                                            <img
+                                                src={book.coverImage}
+                                                alt={book.title}
+                                                className="w-full h-full object-cover"
+                                            />
+                                        ) : (
+                                            <div
+                                                className={`w-full h-full ${book.coverBg} text-white p-6 flex flex-col justify-between`}
+                                            >
+                                                <span className="text-[11px] bg-white/15 px-2.5 py-1 rounded self-start">
+                                                    {book.category}
+                                                </span>
+                                                <span className="text-base font-bold text-center leading-relaxed">
+                                                    {book.title}
+                                                </span>
+                                                <span className="text-xs text-white/80 text-center border-t border-white/15 pt-3">
+                                                    {book.author}
+                                                </span>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <div className="space-y-1">
+                                        <h3 className="text-[15px] font-semibold text-[#263431] line-clamp-1">
+                                            {book.title}
+                                        </h3>
+                                        <p className="text-[13px] text-[#687773]">{book.author}</p>
+                                    </div>
+                                </div>
+                            ))}
+                        </section>
+                    )}
+                </main>
+            )}
+
+            {/* 6. القارئ — حسابي (يُفتح من الملف الشخصي بالأعلى) */}
             {!selectedBook && activeSection === 'account' && (
                 <main className="flex-1 max-w-[1200px] w-full mx-auto px-4 sm:px-6 py-8">
                     <div className="max-w-xl mx-auto bg-white border border-[#E3E9E5] rounded-2xl p-6 sm:p-8 shadow-sm space-y-6">
@@ -1199,6 +1373,8 @@ export default function Dashboard() {
                 <BookDetailModal
                     book={selectedBook}
                     hasOverdue={hasOverdue}
+                    isFavorite={favoriteIds.includes(selectedBook.id)}
+                    onToggleFavorite={(b) => toggleFavorite(b)}
                     onClose={() => setSelectedBook(null)}
                     onBorrow={handleBorrowFromModal}
                     onReserve={handleReserveFromModal}

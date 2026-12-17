@@ -5,12 +5,15 @@ import {
     Bookmark,
     BookOpen,
     CheckCircle2,
+    Heart,
     Share2,
 } from 'lucide-react'
 
 export default function BookDetailModal({
     book,
     hasOverdue = false,
+    isFavorite = false,
+    onToggleFavorite,
     onClose,
     onBorrow,
     onReserve,
@@ -140,6 +143,21 @@ export default function BookDetailModal({
                         >
                             <Share2 className="w-5 h-5" />
                         </button>
+
+                        {onToggleFavorite && (
+                            <button
+                                type="button"
+                                onClick={() => onToggleFavorite(book)}
+                                title={isFavorite ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}
+                                className={`w-12 h-12 rounded-[10px] border flex items-center justify-center cursor-pointer transition-colors ${
+                                    isFavorite
+                                        ? 'border-[#A33A3A]/30 bg-[#F9E6E4] text-[#A33A3A]'
+                                        : 'border-[#E3E9E5] bg-white hover:bg-[#F5F7F5] text-[#263431]'
+                                }`}
+                            >
+                                <Heart className={`w-5 h-5 ${isFavorite ? 'fill-[#A33A3A]' : ''}`} />
+                            </button>
+                        )}
 
                         {isAvailable && (
                             <button
