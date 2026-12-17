@@ -57,26 +57,8 @@ router.put('/:id', requireAuth, requireAdmin, (req, res) => {
     return res.json({ user: formatAdminUser(updated, 0) })
 })
 
-router.patch('/:id/role', requireAuth, requireAdmin, (req, res) => {
-    const id = Number(req.params.id)
-    if (id === req.user.usersID) {
-        return res.status(400).json({ error: 'لا يمكنك تغيير صلاحيتك الخاصة أثناء تسجيل الدخول' })
-    }
-
-    const existing = db.prepare(`SELECT * FROM users WHERE usersID = ?`).get(id)
-    if (!existing) {
-        return res.status(404).json({ error: 'المستخدم غير موجود' })
-    }
-
-    const nextRole = req.body?.role === 'admin' || req.body?.role === 'user'
-        ? req.body.role
-        : existing.role === 'admin'
-            ? 'user'
-            : 'admin'
-
-    db.prepare(`UPDATE users SET role = ? WHERE usersID = ?`).run(nextRole, id)
-    const updated = db.prepare(`SELECT * FROM users WHERE usersID = ?`).get(id)
-    return res.json({ user: formatAdminUser(updated, 0) })
+router.patch('/:id/role', requireAuth, requireAdmin, (_req, res) => {
+    return res.status(403).json({ error: 'النظام يدعم مسؤولاً رئيسياً واحداً فقط ولا يمكن تعيين مسؤولين آخرين' })
 })
 
 router.delete('/:id', requireAuth, requireAdmin, (req, res) => {

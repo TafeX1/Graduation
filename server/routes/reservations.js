@@ -2,6 +2,7 @@ import express from 'express'
 import { db } from '../db.js'
 import { requireAuth } from '../middleware.js'
 import { formatBookRow } from './books.js'
+import { hasUserOverdue } from './borrowings.js'
 
 const router = express.Router()
 
@@ -38,6 +39,7 @@ function formatReservationRow(row) {
         title: row.title,
         author: row.author,
         coverBg: row.cover_bg,
+        coverImage: row.cover_image || '',
         reservedAt: `تاريخ الحجز: ${formatArabicDate(row.reserved_at)}`,
         status: row.status,
         statusLabel: statusLabelMap[row.status] || 'قائمة الانتظار',
@@ -48,7 +50,7 @@ function formatReservationRow(row) {
 router.get('/my/reservations', requireAuth, (req, res) => {
     const rows = db
         .prepare(
-            `SELECT r.*, b.title, b.author, b.cover_bg
+            `SELECT r.*, b.title, b.author, b.cover_bg, b.cover_image
              FROM reservations r
              JOIN books b ON b.booksID = r.booksID
              WHERE r.usersID = ?
@@ -62,6 +64,12 @@ router.get('/my/reservations', requireAuth, (req, res) => {
 })
 
 router.post('/my/reservations', requireAuth, (req, res) => {
+    if (hasUserOverdue(req.user.usersID)) {
+        return res.status(403).json({
+            error: 'عضويتك موقوفة مؤقتاً لوجود كتاب متأخر — يرجى مراجعة مسؤول المكتبة لتسوية الغرامة أولاً',
+        })
+    }
+
     const bookId = Number(req.body?.bookId)
     const book = db.prepare(`SELECT * FROM books WHERE booksID = ?`).get(bookId)
     if (!book) {
@@ -94,7 +102,7 @@ router.post('/my/reservations', requireAuth, (req, res) => {
 
     const row = db
         .prepare(
-            `SELECT r.*, b.title, b.author, b.cover_bg
+            `SELECT r.*, b.title, b.author, b.cover_bg, b.cover_image
              FROM reservations r JOIN books b ON b.booksID = r.booksID
              WHERE r.reservationID = ?`
         )
@@ -116,6 +124,12 @@ router.delete('/my/reservations/:id', requireAuth, (req, res) => {
 })
 
 router.post('/my/reservations/:id/pickup', requireAuth, (req, res) => {
+    if (hasUserOverdue(req.user.usersID)) {
+        return res.status(403).json({
+            error: 'يرجى تسوية الغرامة لدى مسؤول المكتبة أولاً قبل استلام أي كتاب',
+        })
+    }
+
     const id = Number(req.params.id)
     const resRow = db
         .prepare(`SELECT * FROM reservations WHERE reservationID = ? AND usersID = ?`)
@@ -133,24 +147,27 @@ router.post('/my/reservations/:id/pickup', requireAuth, (req, res) => {
     const settingRow = db
         .prepare(`SELECT setting_value FROM library_settings WHERE setting_key = 'loan_duration'`)
         .get()
-    const duration = Math.max(1, Number(settingRow?.setting_value) || 14)
+    const duration = Math.min(14, Math.max(1, Number(settingRow?.setting_value) || 14))
 
     db.prepare(`DELETE FROM reservations WHERE reservationID = ?`).run(id)
-    db.prepare(`UPDATE books SET available_copies = available_copies - 1 WHERE booksID = ?`).run(book.booksID)
 
     const borrowResult = db
         .prepare(
             `INSERT INTO borrowings (usersID, booksID, time_rental_data, due_date, status, renewed)
-             VALUES (?, ?, ?, ?, 'سارية', 0)`
+             VALUES (?, ?, ?, ?, 'قيد المراجعة', 0)`
         )
         .run(req.user.usersID, book.booksID, todayISO(), addDaysISO(duration))
 
-    const updatedBook = db.prepare(`SELECT * FROM books WHERE booksID = ?`).get(book.booksID)
+    db.prepare(
+        `INSERT INTO notifications (usersID, target_role, title, target_section, is_read)
+         VALUES (NULL, 'admin', ?, 'borrowing', 0)`
+    ).run(`طلب استلام حجز من ${req.user.users_name} لكتاب "${book.title}"`)
 
     return res.json({
         pickedUp: true,
         borrowId: borrowResult.lastInsertRowid,
-        book: formatBookRow(updatedBook),
+        book: formatBookRow(book),
+        message: 'تم إرسال طلب الاستلام لمسؤول المكتبة للموافقة وتسليم النسخة',
     })
 })
 

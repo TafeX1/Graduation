@@ -7,7 +7,6 @@ import {
     Edit,
     Eye,
     Search,
-    Shield,
     ShieldCheck,
     Trash2,
     UserCircle2,
@@ -23,7 +22,6 @@ export default function UsersManagement({ onNavigateHome }) {
     const [viewUser, setViewUser] = useState(null)
     const [editUser, setEditUser] = useState(null)
     const [deleteUser, setDeleteUser] = useState(null)
-    const [roleTargetUser, setRoleTargetUser] = useState(null)
 
     useEffect(() => {
         let active = true
@@ -81,23 +79,6 @@ export default function UsersManagement({ onNavigateHome }) {
             setDeleteUser(null)
         } catch {
             setDeleteUser(null)
-        }
-    }
-
-    const handleConfirmRoleChange = async () => {
-        if (!roleTargetUser) return
-        const nextRole = roleTargetUser.role === 'admin' ? 'user' : 'admin'
-        try {
-            const data = await apiRequest(`/api/users/${roleTargetUser.id}/role`, {
-                method: 'PATCH',
-                body: JSON.stringify({ role: nextRole }),
-            })
-            if (data.user) {
-                setUsers((prev) => prev.map((u) => (u.id === roleTargetUser.id ? data.user : u)))
-            }
-            setRoleTargetUser(null)
-        } catch {
-            setRoleTargetUser(null)
         }
     }
 
@@ -222,24 +203,6 @@ export default function UsersManagement({ onNavigateHome }) {
                                                     className="w-9 h-9 rounded-lg text-gray-500 hover:text-teal-700 hover:bg-[#e1f1ec] transition-all flex items-center justify-center cursor-pointer"
                                                 >
                                                     <Eye className="w-4 h-4" />
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setRoleTargetUser(user)}
-                                                    title={
-                                                        isAdmin ? 'إلغاء صلاحية المسؤول' : 'تعيين كمسؤول (Admin)'
-                                                    }
-                                                    className={`w-9 h-9 rounded-lg transition-all flex items-center justify-center cursor-pointer ${
-                                                        isAdmin
-                                                            ? 'bg-[#234b4a] text-white hover:bg-[#316760]'
-                                                            : 'text-[#234b4a] hover:bg-[#e1f1ec]'
-                                                    }`}
-                                                >
-                                                    {isAdmin ? (
-                                                        <ShieldCheck className="w-4 h-4" />
-                                                    ) : (
-                                                        <Shield className="w-4 h-4" />
-                                                    )}
                                                 </button>
                                                 <button
                                                     type="button"
@@ -591,63 +554,6 @@ export default function UsersManagement({ onNavigateHome }) {
                                 className="flex-1 py-2.5 rounded-lg bg-[#ba1a1a] text-white hover:opacity-90 text-[13px] font-medium shadow-sm cursor-pointer"
                             >
                                 تأكيد الحذف
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* Modal 4: تأكيد تغيير صلاحية المسؤول */}
-            {roleTargetUser && (
-                <div
-                    onClick={() => setRoleTargetUser(null)}
-                    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#253330]/40 backdrop-blur-sm"
-                >
-                    <div
-                        onClick={(e) => e.stopPropagation()}
-                        className="bg-white rounded-xl shadow-xl max-w-md w-full p-8 flex flex-col items-center text-center"
-                    >
-                        <div className="w-14 h-14 rounded-full bg-[#e1f1ec] text-[#234b4a] flex items-center justify-center mb-4">
-                            <ShieldCheck className="w-7 h-7" />
-                        </div>
-                        <h3 className="text-[20px] text-[#101e1b] font-semibold mb-1">
-                            {roleTargetUser.role === 'admin'
-                                ? 'إزالة صلاحية المسؤول'
-                                : 'تعيين المستخدم كمسؤول'}
-                        </h3>
-                        <p className="text-[14px] text-[#414848] mb-6">
-                            {roleTargetUser.role === 'admin' ? (
-                                <>
-                                    هل تريد سحب صلاحيات المسؤول من{' '}
-                                    <span className="font-semibold text-[#101e1b]">
-                                        {roleTargetUser.fullName}
-                                    </span>{' '}
-                                    وإرجاعه كمستخدم عادي؟
-                                </>
-                            ) : (
-                                <>
-                                    هل تريد ترقية{' '}
-                                    <span className="font-semibold text-[#101e1b]">
-                                        {roleTargetUser.fullName}
-                                    </span>{' '}
-                                    إلى <strong>مسؤول (Admin)</strong> ليتمكن من إدارة المكتبة معك؟
-                                </>
-                            )}
-                        </p>
-                        <div className="flex items-center gap-2.5 w-full">
-                            <button
-                                type="button"
-                                onClick={() => setRoleTargetUser(null)}
-                                className="flex-1 py-2.5 rounded-lg bg-[#e1f1ec] text-[#101e1b] hover:bg-[#dcece7] text-[13px] font-medium cursor-pointer"
-                            >
-                                إلغاء
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleConfirmRoleChange}
-                                className="flex-1 py-2.5 rounded-lg bg-[#234b4a] text-white hover:bg-[#316760] text-[13px] font-medium shadow-sm cursor-pointer"
-                            >
-                                تأكيد
                             </button>
                         </div>
                     </div>

@@ -46,7 +46,9 @@ export default function BooksManagement({ onNavigateHome }) {
         total: '10',
         available: '10',
         description: '',
+        coverImage: '',
     })
+    const [coverError, setCoverError] = useState('')
 
     const [detailBook, setDetailBook] = useState(null)
     const [deleteBookTarget, setDeleteBookTarget] = useState(null)
@@ -55,6 +57,7 @@ export default function BooksManagement({ onNavigateHome }) {
     const [editingCategoryId, setEditingCategoryId] = useState(null)
     const [categoryForm, setCategoryForm] = useState({ name: '', description: '' })
     const [deleteWarningCat, setDeleteWarningCat] = useState(null)
+    const [deleteConfirmCat, setDeleteConfirmCat] = useState(null)
 
     const refreshBooksAndCategories = async () => {
         try {
@@ -101,6 +104,7 @@ export default function BooksManagement({ onNavigateHome }) {
 
     const openAddBook = () => {
         setEditingBookId(null)
+        setCoverError('')
         setBookForm({
             title: '',
             author: '',
@@ -108,12 +112,14 @@ export default function BooksManagement({ onNavigateHome }) {
             total: '',
             available: '',
             description: '',
+            coverImage: '',
         })
         setBookModalOpen(true)
     }
 
     const openEditBook = (book) => {
         setEditingBookId(book.id)
+        setCoverError('')
         setBookForm({
             title: book.title,
             author: book.author,
@@ -121,8 +127,28 @@ export default function BooksManagement({ onNavigateHome }) {
             total: String(book.total),
             available: String(book.available),
             description: book.description || '',
+            coverImage: book.coverImage || '',
         })
         setBookModalOpen(true)
+    }
+
+    const handleCoverFileChange = (e) => {
+        const file = e.target.files?.[0]
+        if (!file) return
+        if (!file.type.startsWith('image/')) {
+            setCoverError('يرجى اختيار ملف صورة صالح (JPG / PNG / WebP)')
+            return
+        }
+        if (file.size > 2 * 1024 * 1024) {
+            setCoverError('حجم الصورة يتجاوز الحد الأقصى (2 ميجابايت)')
+            return
+        }
+        setCoverError('')
+        const reader = new FileReader()
+        reader.onload = () => {
+            setBookForm((prev) => ({ ...prev, coverImage: String(reader.result || '') }))
+        }
+        reader.readAsDataURL(file)
     }
 
     const handleBookSubmit = async (e) => {
@@ -136,6 +162,7 @@ export default function BooksManagement({ onNavigateHome }) {
             total: totalNum,
             available: availNum,
             description: bookForm.description.trim(),
+            coverImage: bookForm.coverImage || '',
         }
 
         try {
@@ -198,16 +225,23 @@ export default function BooksManagement({ onNavigateHome }) {
         }
     }
 
-    const handleDeleteCategory = async (cat) => {
+    const handleDeleteCategory = (cat) => {
         if (cat.count > 0) {
             setDeleteWarningCat(cat)
             return
         }
+        setDeleteConfirmCat(cat)
+    }
+
+    const handleConfirmDeleteCategory = async () => {
+        if (!deleteConfirmCat) return
         try {
-            await apiRequest(`/api/books/categories/${cat.id}`, { method: 'DELETE' })
+            await apiRequest(`/api/books/categories/${deleteConfirmCat.id}`, { method: 'DELETE' })
             await refreshBooksAndCategories()
+            setDeleteConfirmCat(null)
         } catch {
-            setDeleteWarningCat(cat)
+            setDeleteWarningCat(deleteConfirmCat)
+            setDeleteConfirmCat(null)
         }
     }
 
@@ -384,11 +418,19 @@ export default function BooksManagement({ onNavigateHome }) {
                                             >
                                                 <td className="py-4 px-6">
                                                     <div className="flex items-center gap-3.5">
-                                                        <div
-                                                            className={`w-11 h-14 rounded-lg shadow-sm ${book.coverBg} text-white flex items-center justify-center p-1 text-[9px] font-bold text-center leading-tight shrink-0`}
-                                                        >
-                                                            {book.title.split(' ').slice(0, 2).join(' ')}
-                                                        </div>
+                                                        {book.coverImage ? (
+                                                            <img
+                                                                src={book.coverImage}
+                                                                alt={book.title}
+                                                                className="w-11 h-14 rounded-lg shadow-sm object-cover shrink-0 border border-[#dcece7]"
+                                                            />
+                                                        ) : (
+                                                            <div
+                                                                className={`w-11 h-14 rounded-lg shadow-sm ${book.coverBg} text-white flex items-center justify-center p-1 text-[9px] font-bold text-center leading-tight shrink-0`}
+                                                            >
+                                                                {book.title.split(' ').slice(0, 2).join(' ')}
+                                                            </div>
+                                                        )}
                                                         <div className="flex flex-col">
                                                             <span className="text-[15px] font-semibold text-[#101e1b] group-hover:text-[#073434] transition-colors">
                                                                 {book.title}
@@ -729,15 +771,56 @@ export default function BooksManagement({ onNavigateHome }) {
 
                             <div className="flex flex-col gap-1">
                                 <label className="text-[13px] font-medium text-[#101e1b]">غلاف الكتاب</label>
-                                <div className="h-24 rounded-lg bg-[#e7f7f2] flex flex-col items-center justify-center gap-1 cursor-pointer hover:bg-[#e1f1ec] transition-colors">
-                                    <CloudUpload className="w-6 h-6 text-[#316760]" />
-                                    <span className="text-[11px] text-[#073434] font-semibold">
-                                        اضغط لاختيار صورة الغلاف
-                                    </span>
-                                    <span className="text-[12px] text-[#717978]">
-                                        ملفات صور بحد أقصى ٢ ميجابايت
-                                    </span>
-                                </div>
+                                <label className="min-h-24 p-3 rounded-lg bg-[#e7f7f2] border border-dashed border-[#316760]/40 flex flex-col items-center justify-center gap-1.5 cursor-pointer hover:bg-[#e1f1ec] transition-colors">
+                                    <input
+                                        type="file"
+                                        accept="image/*"
+                                        onChange={handleCoverFileChange}
+                                        className="hidden"
+                                    />
+                                    {bookForm.coverImage ? (
+                                        <div className="flex items-center gap-3 w-full justify-between px-2">
+                                            <div className="flex items-center gap-3">
+                                                <img
+                                                    src={bookForm.coverImage}
+                                                    alt="معاينة الغلاف"
+                                                    className="w-12 h-16 rounded-md object-cover shadow-sm border border-[#dcece7]"
+                                                />
+                                                <div className="flex flex-col text-right">
+                                                    <span className="text-[12px] text-[#073434] font-semibold">
+                                                        تم اختيار صورة الغلاف
+                                                    </span>
+                                                    <span className="text-[11px] text-[#414848]">
+                                                        اضغط لتغيير الصورة
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={(e) => {
+                                                    e.preventDefault()
+                                                    setBookForm((prev) => ({ ...prev, coverImage: '' }))
+                                                }}
+                                                className="px-2.5 py-1 rounded-md bg-white text-[#ba1a1a] text-[11px] font-medium hover:bg-[#ffdad6] cursor-pointer"
+                                            >
+                                                إزالة
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <>
+                                            <CloudUpload className="w-6 h-6 text-[#316760]" />
+                                            <span className="text-[11px] text-[#073434] font-semibold">
+                                                اضغط لاختيار صورة الغلاف
+                                            </span>
+                                            <span className="text-[12px] text-[#717978]">
+                                                ملفات صور بحد أقصى ٢ ميجابايت
+                                            </span>
+                                        </>
+                                    )}
+                                </label>
+                                {coverError && (
+                                    <p className="text-xs text-[#ba1a1a] mt-1">{coverError}</p>
+                                )}
                             </div>
 
                             <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#e1f1ec]">
@@ -859,6 +942,44 @@ export default function BooksManagement({ onNavigateHome }) {
                         >
                             فهمت ذلك
                         </button>
+                    </div>
+                </div>
+            )}
+
+            {/* Modal 3B: Confirm Delete Empty Category Warning */}
+            {deleteConfirmCat && (
+                <div
+                    onClick={() => setDeleteConfirmCat(null)}
+                    className="fixed inset-0 z-50 bg-[#073434]/40 backdrop-blur-sm flex items-center justify-center p-4"
+                >
+                    <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="bg-white rounded-xl max-w-md w-full p-6 sm:p-8 shadow-2xl flex flex-col items-center text-center gap-4"
+                    >
+                        <div className="w-14 h-14 rounded-full bg-amber-100 flex items-center justify-center text-amber-700">
+                            <AlertTriangle className="w-7 h-7" />
+                        </div>
+                        <h3 className="text-[20px] font-medium text-[#101e1b]">تحذير قبل حذف التصنيف</h3>
+                        <p className="text-[14px] text-[#414848]">
+                            هل أنت متأكد من رغبتك في حذف تصنيف{' '}
+                            <strong className="text-[#101e1b]">&quot;{deleteConfirmCat.name}&quot;</strong> نهائياً؟
+                        </p>
+                        <div className="flex items-center gap-2.5 w-full pt-2">
+                            <button
+                                type="button"
+                                onClick={() => setDeleteConfirmCat(null)}
+                                className="flex-1 py-2.5 rounded-lg bg-[#e1f1ec] text-[#101e1b] hover:bg-[#dcece7] text-[13px] font-medium cursor-pointer"
+                            >
+                                إلغاء
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleConfirmDeleteCategory}
+                                className="flex-1 py-2.5 rounded-lg bg-[#ba1a1a] text-white hover:opacity-90 text-[13px] font-semibold cursor-pointer"
+                            >
+                                تأكيد الحذف
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}

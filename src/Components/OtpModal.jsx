@@ -10,16 +10,13 @@ export default function OtpModal({
     channel = 'gmail',
     target = '',
     role = 'user',
-    demoOtp = '',
 }) {
     const [otp, setOtp] = useState(['', '', '', '', '', ''])
     const [otpError, setOtpError] = useState('')
     const [isVerified] = useState(false)
     const [isSubmitting, setIsSubmitting] = useState(false)
-    const [resentOtp, setResentOtp] = useState('')
     const [secondsLeft, setSecondsLeft] = useState(105)
     const inputRefs = useRef([])
-    const otpHint = resentOtp || demoOtp
 
     useEffect(() => {
         if (!isOpen) return
@@ -109,7 +106,7 @@ export default function OtpModal({
 
     const handleResend = async () => {
         try {
-            const data = await apiRequest('/api/auth/resend-otp', {
+            await apiRequest('/api/auth/resend-otp', {
                 method: 'POST',
                 body: JSON.stringify({
                     email,
@@ -118,7 +115,6 @@ export default function OtpModal({
                     purpose: 'login',
                 }),
             })
-            if (data.demoOtp) setResentOtp(data.demoOtp)
             setSecondsLeft(105)
             setOtpError('')
         } catch (err) {
@@ -204,12 +200,6 @@ export default function OtpModal({
                                 <span className="font-bold text-slate-800 text-sm">أدخل رمز التحقق (OTP)</span>
                                 <span className="text-slate-400">صالح لمدة ١٠ دقائق</span>
                             </div>
-
-                            {otpHint && (
-                                <div className="text-center text-xs text-[#1a3f3a] bg-[#eef5f3] border border-[#d6e7e2] rounded-xl py-1.5 px-3">
-                                    رمز التحقق المرسل: <span dir="ltr" className="font-mono font-bold tracking-widest">{otpHint}</span>
-                                </div>
-                            )}
 
                             <div dir="ltr" className="grid grid-cols-6 gap-2.5 sm:gap-3">
                                 {otp.map((digit, index) => (

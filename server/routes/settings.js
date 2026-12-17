@@ -18,22 +18,32 @@ router.get('/dashboard', requireAuth, requireAdmin, (req, res) => {
     const uniqueTitles = db.prepare(`SELECT COUNT(*) AS cnt FROM books`).get().cnt
     const totalUsers = db.prepare(`SELECT COUNT(*) AS cnt FROM users`).get().cnt
     const activeLoans = db
-        .prepare(`SELECT COUNT(*) AS cnt FROM borrowings WHERE time_return_data IS NULL`)
+        .prepare(
+            `SELECT COUNT(*) AS cnt FROM borrowings
+             WHERE time_return_data IS NULL AND status != 'قيد المراجعة'`
+        )
         .get().cnt
     const overdueLoans = db
         .prepare(
             `SELECT COUNT(*) AS cnt FROM borrowings
-             WHERE time_return_data IS NULL AND date(due_date) < date('now')`
+             WHERE time_return_data IS NULL AND status != 'قيد المراجعة' AND date(due_date) < date('now')`
+        )
+        .get().cnt
+    const pendingRequests = db
+        .prepare(
+            `SELECT COUNT(*) AS cnt FROM borrowings
+             WHERE time_return_data IS NULL AND status = 'قيد المراجعة'`
         )
         .get().cnt
 
     const recentRows = db
         .prepare(
             `SELECT br.borrowID AS id, u.users_name AS user, b.title AS book,
-                    br.time_rental_data, br.time_return_data
+                    br.time_rental_data, br.time_return_data, br.status
              FROM borrowings br
              JOIN users u ON u.usersID = br.usersID
              JOIN books b ON b.booksID = br.booksID
+             WHERE br.status != 'قيد المراجعة'
              ORDER BY br.borrowID DESC
              LIMIT 5`
         )
@@ -41,7 +51,7 @@ router.get('/dashboard', requireAuth, requireAdmin, (req, res) => {
 
     const recentOperations = recentRows.map((r) => ({
         id: r.id,
-        type: r.time_return_data ? 'إرجاع' : 'إعارة',
+        type: r.status === 'مرفوض' ? 'مرفوض' : r.time_return_data ? 'إرجاع' : 'إعارة',
         user: r.user,
         book: r.book,
         time: formatArabicDate(r.time_return_data || r.time_rental_data),
@@ -54,6 +64,7 @@ router.get('/dashboard', requireAuth, requireAdmin, (req, res) => {
             totalUsers,
             activeLoans,
             overdueLoans,
+            pendingRequests,
         },
         recentOperations,
     })
@@ -100,7 +111,7 @@ router.put('/profile', requireAuth, requireAdmin, (req, res) => {
 
 router.put('/settings', requireAuth, requireAdmin, (req, res) => {
     const libraryName = String(req.body?.libraryName || '').trim()
-    const loanDuration = String(Math.max(1, Math.min(365, Number(req.body?.loanDuration) || 14)))
+    const loanDuration = String(Math.max(1, Math.min(14, Number(req.body?.loanDuration) || 14)))
 
     if (!libraryName) {
         return res.status(400).json({ error: 'اسم المكتبة مطلوب' })

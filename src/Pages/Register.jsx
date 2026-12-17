@@ -38,7 +38,6 @@ export default function Register() {
     const [otp, setOtp] = useState(['', '', '', '', '', ''])
     const [otpError, setOtpError] = useState('')
     const [otpVerified, setOtpVerified] = useState(false)
-    const [demoOtp, setDemoOtp] = useState('')
     const [secondsLeft, setSecondsLeft] = useState(59)
     const otpRefs = useRef([])
 
@@ -124,7 +123,7 @@ export default function Register() {
         }
         try {
             setPasswordError('')
-            const data = await apiRequest('/api/auth/register', {
+            await apiRequest('/api/auth/register', {
                 method: 'POST',
                 body: JSON.stringify({
                     firstName: formData.firstName.trim(),
@@ -135,7 +134,6 @@ export default function Register() {
                     password: newPassword,
                 }),
             })
-            setDemoOtp(data.demoOtp || '')
             setShowPasswordModal(false)
             setSecondsLeft(59)
             setOtp(['', '', '', '', '', ''])
@@ -209,7 +207,7 @@ export default function Register() {
 
     const handleResendRegisterOtp = async () => {
         try {
-            const data = await apiRequest('/api/auth/resend-otp', {
+            await apiRequest('/api/auth/resend-otp', {
                 method: 'POST',
                 body: JSON.stringify({
                     email: formData.email.trim(),
@@ -218,7 +216,6 @@ export default function Register() {
                     purpose: 'register',
                 }),
             })
-            if (data.demoOtp) setDemoOtp(data.demoOtp)
             setSecondsLeft(59)
             setOtpError('')
         } catch (err) {
@@ -620,11 +617,6 @@ export default function Register() {
                             </div>
                         ) : (
                             <form onSubmit={handleVerifyOtpSubmit} className="space-y-4">
-                                {demoOtp && (
-                                    <div className="text-center text-xs text-[#1a3f3a] bg-[#eef5f3] border border-[#d6e7e2] rounded-xl py-1.5 px-3">
-                                        رمز التفعيل المرسل: <span dir="ltr" className="font-mono font-bold tracking-widest">{demoOtp}</span>
-                                    </div>
-                                )}
                                 <div dir="ltr" className="grid grid-cols-6 gap-2">
                                     {otp.map((digit, index) => (
                                         <input

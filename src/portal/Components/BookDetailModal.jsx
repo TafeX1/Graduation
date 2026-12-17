@@ -1,6 +1,6 @@
-import { Bookmark, BookOpen, Calendar, CheckCircle2, FileText, Globe, Layers, X } from 'lucide-react'
+import { AlertCircle, Bookmark, BookOpen, Calendar, CheckCircle2, FileText, Globe, Layers, X } from 'lucide-react'
 
-export default function BookDetailModal({ book, onClose, onBorrow, onReserve }) {
+export default function BookDetailModal({ book, hasOverdue = false, onClose, onBorrow, onReserve }) {
     if (!book) return null
 
     const isAvailable = book.status !== 'قائمة الانتظار' && book.copies > 0
@@ -25,17 +25,25 @@ export default function BookDetailModal({ book, onClose, onBorrow, onReserve }) 
 
                 <div className="p-6 sm:p-8 flex flex-col sm:flex-row gap-6">
                     {/* غلاف الكتاب */}
-                    <div
-                        className={`w-36 sm:w-44 h-56 sm:h-64 rounded-xl ${book.coverBg} text-white p-4 flex flex-col justify-between shrink-0 mx-auto sm:mx-0 shadow-md`}
-                    >
-                        <span className="text-[10px] bg-white/15 px-2 py-0.5 rounded self-start">
-                            {book.category}
-                        </span>
-                        <h3 className="text-sm font-bold text-center leading-relaxed">{book.title}</h3>
-                        <span className="text-[11px] text-white/75 text-center border-t border-white/15 pt-2">
-                            {book.author}
-                        </span>
-                    </div>
+                    {book.coverImage ? (
+                        <img
+                            src={book.coverImage}
+                            alt={book.title}
+                            className="w-36 sm:w-44 h-56 sm:h-64 rounded-xl object-cover shrink-0 mx-auto sm:mx-0 shadow-md border border-[#E3E9E5]"
+                        />
+                    ) : (
+                        <div
+                            className={`w-36 sm:w-44 h-56 sm:h-64 rounded-xl ${book.coverBg} text-white p-4 flex flex-col justify-between shrink-0 mx-auto sm:mx-0 shadow-md`}
+                        >
+                            <span className="text-[10px] bg-white/15 px-2 py-0.5 rounded self-start">
+                                {book.category}
+                            </span>
+                            <h3 className="text-sm font-bold text-center leading-relaxed">{book.title}</h3>
+                            <span className="text-[11px] text-white/75 text-center border-t border-white/15 pt-2">
+                                {book.author}
+                            </span>
+                        </div>
+                    )}
 
                     {/* تفاصيل الكتاب */}
                     <div className="flex-1 flex flex-col justify-between space-y-4">
@@ -87,21 +95,32 @@ export default function BookDetailModal({ book, onClose, onBorrow, onReserve }) 
                             </div>
                         </div>
 
+                        {hasOverdue && (
+                            <div className="p-3 rounded-xl bg-[#F9E6E4] border border-[#A33A3A]/30 text-[#A33A3A] text-xs flex items-start gap-2">
+                                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                                <span>
+                                    حسابك موقوف مؤقتاً لوجود كتاب متأخر — يرجى مراجعة مسؤول المكتبة لتسوية الغرامة أولاً.
+                                </span>
+                            </div>
+                        )}
+
                         <div className="flex flex-wrap items-center gap-3 pt-3 border-t border-[#E3E9E5]">
                             {isAvailable ? (
                                 <button
                                     type="button"
+                                    disabled={hasOverdue}
                                     onClick={() => onBorrow(book)}
-                                    className="flex-1 min-w-[140px] py-2.5 px-4 rounded-[10px] bg-[#234B4A] hover:bg-[#1B3B3A] text-white text-sm font-medium flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                                    className="flex-1 min-w-[140px] py-2.5 px-4 rounded-[10px] bg-[#234B4A] hover:bg-[#1B3B3A] disabled:opacity-50 text-white text-sm font-medium flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed transition-colors"
                                 >
                                     <BookOpen className="w-4 h-4" />
-                                    <span>استعارة الكتاب</span>
+                                    <span>طلب استعارة الكتاب</span>
                                 </button>
                             ) : (
                                 <button
                                     type="button"
+                                    disabled={hasOverdue}
                                     onClick={() => onReserve(book)}
-                                    className="flex-1 min-w-[140px] py-2.5 px-4 rounded-[10px] bg-[#234B4A] hover:bg-[#1B3B3A] text-white text-sm font-medium flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                                    className="flex-1 min-w-[140px] py-2.5 px-4 rounded-[10px] bg-[#234B4A] hover:bg-[#1B3B3A] disabled:opacity-50 text-white text-sm font-medium flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed transition-colors"
                                 >
                                     <Bookmark className="w-4 h-4" />
                                     <span>حجز في قائمة الانتظار</span>
@@ -111,8 +130,9 @@ export default function BookDetailModal({ book, onClose, onBorrow, onReserve }) 
                             {isAvailable && (
                                 <button
                                     type="button"
+                                    disabled={hasOverdue}
                                     onClick={() => onReserve(book)}
-                                    className="py-2.5 px-4 rounded-[10px] border border-[#E3E9E5] bg-white hover:bg-[#F5F7F5] text-[#263431] text-sm font-medium flex items-center gap-2 cursor-pointer transition-colors"
+                                    className="py-2.5 px-4 rounded-[10px] border border-[#E3E9E5] bg-white hover:bg-[#F5F7F5] disabled:opacity-50 text-[#263431] text-sm font-medium flex items-center gap-2 cursor-pointer disabled:cursor-not-allowed transition-colors"
                                 >
                                     <Calendar className="w-4 h-4 text-[#356B64]" />
                                     <span>حجز للاستلام</span>

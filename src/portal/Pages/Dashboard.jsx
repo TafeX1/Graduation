@@ -63,7 +63,8 @@ export default function Dashboard() {
     // Notifications & Toast
     const [showNotifications, setShowNotifications] = useState(false)
     const [notifications, setNotifications] = useState([])
-    const [toast, setToast] = useState('')
+    const [hasOverdue, setHasOverdue] = useState(false)
+    const [toast, setToast] = useState(null)
 
     const unreadCount = notifications.filter((n) => n.unread).length
 
@@ -81,10 +82,11 @@ export default function Dashboard() {
                 setBooks(booksRes.books || [])
                 setBorrows(borrowsRes.active || [])
                 setBorrowHistory(borrowsRes.history || [])
+                setHasOverdue(Boolean(borrowsRes.hasOverdue))
                 setReservations(resRes.reservations || [])
                 setNotifications(notifRes.notifications || [])
             } catch (err) {
-                if (active) setToast(err.message)
+                if (active) setToast({ message: err.message, type: 'error' })
             }
         }
         loadReaderData()
@@ -106,9 +108,9 @@ export default function Dashboard() {
     // Borrows tab
     const [borrowsTab, setBorrowsTab] = useState('current')
 
-    const triggerToast = (msg) => {
-        setToast(msg)
-        setTimeout(() => setToast(''), 3200)
+    const triggerToast = (message, type = 'success') => {
+        setToast({ message, type })
+        setTimeout(() => setToast(null), 3800)
     }
 
     const handleHeroSearchSubmit = (e) => {
@@ -171,9 +173,10 @@ export default function Dashboard() {
                 setBorrows((prev) => [data.borrow, ...prev])
             }
             setSelectedBook(null)
-            triggerToast(`تم تسجيل استعارة "${book.title}" وإضافتها إلى استعاراتك`)
+            triggerToast(data.message || `تم إرسال طلب استعارة "${book.title}" إلى مسؤول المكتبة`)
         } catch (err) {
-            triggerToast(err.message)
+            setSelectedBook(null)
+            triggerToast(err.message, 'error')
         }
     }
 
@@ -189,39 +192,20 @@ export default function Dashboard() {
             setSelectedBook(null)
             triggerToast(`تم حجز كتاب "${book.title}" وإضافته إلى حجوزاتك`)
         } catch (err) {
-            triggerToast(err.message)
+            setSelectedBook(null)
+            triggerToast(err.message, 'error')
         }
     }
 
-    const handleRenewBorrow = async (id) => {
+    const handleCancelBorrowRequest = async (id) => {
         try {
-            const data = await apiRequest(`/api/my/borrowings/${id}/renew`, {
-                method: 'PATCH',
-            })
-            if (data.borrow) {
-                setBorrows((prev) => prev.map((item) => (item.id === id ? data.borrow : item)))
-            }
-            triggerToast('تم تجديد الإعارة بنجاح لمدة 7 أيام إضافية')
+            await apiRequest(`/api/my/borrowings/${id}`, { method: 'DELETE' })
+            const borrowsRes = await apiRequest('/api/my/borrowings')
+            setBorrows(borrowsRes.active || [])
+            setBorrowHistory(borrowsRes.history || [])
+            triggerToast('تم إلغاء طلب الاستعارة')
         } catch (err) {
-            triggerToast(err.message)
-        }
-    }
-
-    const handleReturnOrSettle = async (borrow) => {
-        try {
-            const data = await apiRequest(`/api/my/borrowings/${borrow.id}/return`, {
-                method: 'PATCH',
-            })
-            setBorrows((prev) => prev.filter((item) => item.id !== borrow.id))
-            if (data.historyItem) {
-                setBorrowHistory((prev) => [data.historyItem, ...prev])
-            }
-            if (data.book) {
-                setBooks((prev) => prev.map((b) => (b.id === data.book.id ? data.book : b)))
-            }
-            triggerToast(`تمت تسوية وإرجاع "${borrow.title}" بنجاح`)
-        } catch (err) {
-            triggerToast(err.message)
+            triggerToast(err.message, 'error')
         }
     }
 
@@ -233,7 +217,7 @@ export default function Dashboard() {
             setReservations((prev) => prev.filter((r) => r.id !== id))
             triggerToast('تم إلغاء الحجز بنجاح')
         } catch (err) {
-            triggerToast(err.message)
+            triggerToast(err.message, 'error')
         }
     }
 
@@ -248,9 +232,9 @@ export default function Dashboard() {
             if (data.book) {
                 setBooks((prev) => prev.map((b) => (b.id === data.book.id ? data.book : b)))
             }
-            triggerToast(`تم تأكيد استلام "${reservation.title}" ونقله إلى استعاراتك`)
+            triggerToast(data.message || `تم إرسال طلب استلام "${reservation.title}" لمسؤول المكتبة`)
         } catch (err) {
-            triggerToast(err.message)
+            triggerToast(err.message, 'error')
         }
     }
 
@@ -394,9 +378,26 @@ export default function Dashboard() {
             </div>
 
             {toast && (
-                <div className="fixed bottom-6 left-6 z-50 flex items-center gap-2 px-4 py-3 rounded-xl bg-[#234B4A] text-white text-xs font-medium shadow-lg">
-                    <CheckCircle2 className="w-4 h-4 text-[#DCEAE5]" />
-                    <span>{toast}</span>
+                <div
+                    className={`fixed bottom-6 left-6 z-[70] flex items-center gap-2 px-4 py-3 rounded-xl text-white text-xs font-medium shadow-xl ${
+                        toast.type === 'error' ? 'bg-[#A33A3A]' : 'bg-[#234B4A]'
+                    }`}
+                >
+                    {toast.type === 'error' ? (
+                        <AlertCircle className="w-4 h-4 text-white shrink-0" />
+                    ) : (
+                        <CheckCircle2 className="w-4 h-4 text-[#DCEAE5] shrink-0" />
+                    )}
+                    <span>{toast.message}</span>
+                </div>
+            )}
+
+            {hasOverdue && (
+                <div className="bg-[#F9E6E4] border-b border-[#A33A3A]/30 px-4 py-2.5 text-center text-xs sm:text-sm font-medium text-[#A33A3A] flex items-center justify-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>
+                        عضويتك موقوفة مؤقتاً لوجود كتاب متأخر — لا يمكنك الاستعارة أو الحجز حتى تراجع مسؤول المكتبة لتسوية الغرامة.
+                    </span>
                 </div>
             )}
 
@@ -573,19 +574,27 @@ export default function Dashboard() {
                                             onClick={() => setSelectedBook(book)}
                                             className="w-[208px] shrink-0 bg-white border border-[#E3E9E5] rounded-xl p-3 shadow-[0_1px_2px_rgba(35,75,74,0.05)] hover:shadow-md transition-all flex flex-col gap-3 text-right cursor-pointer"
                                         >
-                                            <div
-                                                className={`w-full h-[273px] rounded-lg ${book.coverBg} text-white p-4 flex flex-col justify-between`}
-                                            >
-                                                <span className="text-[10px] bg-white/15 px-2 py-0.5 rounded self-start">
-                                                    {book.category}
-                                                </span>
-                                                <span className="text-sm font-bold text-center leading-relaxed">
-                                                    {book.title}
-                                                </span>
-                                                <span className="text-[11px] text-white/75 text-center border-t border-white/15 pt-2">
-                                                    {book.author}
-                                                </span>
-                                            </div>
+                                            {book.coverImage ? (
+                                                <img
+                                                    src={book.coverImage}
+                                                    alt={book.title}
+                                                    className="w-full h-[273px] rounded-lg object-cover border border-[#E3E9E5]"
+                                                />
+                                            ) : (
+                                                <div
+                                                    className={`w-full h-[273px] rounded-lg ${book.coverBg} text-white p-4 flex flex-col justify-between`}
+                                                >
+                                                    <span className="text-[10px] bg-white/15 px-2 py-0.5 rounded self-start">
+                                                        {book.category}
+                                                    </span>
+                                                    <span className="text-sm font-bold text-center leading-relaxed">
+                                                        {book.title}
+                                                    </span>
+                                                    <span className="text-[11px] text-white/75 text-center border-t border-white/15 pt-2">
+                                                        {book.author}
+                                                    </span>
+                                                </div>
+                                            )}
 
                                             <div className="space-y-1">
                                                 <BookStatusBadge status={book.status} />
@@ -640,11 +649,19 @@ export default function Dashboard() {
                                             </h3>
                                             <p className="text-[13px] text-[#687773] truncate">{book.author}</p>
                                         </div>
-                                        <div
-                                            className={`w-16 h-24 rounded-lg ${book.coverBg} border border-[#E3E9E5] text-white p-1.5 flex items-center justify-center text-[9px] font-bold text-center leading-tight shrink-0`}
-                                        >
-                                            {book.title}
-                                        </div>
+                                        {book.coverImage ? (
+                                            <img
+                                                src={book.coverImage}
+                                                alt={book.title}
+                                                className="w-16 h-24 rounded-lg object-cover border border-[#E3E9E5] shrink-0"
+                                            />
+                                        ) : (
+                                            <div
+                                                className={`w-16 h-24 rounded-lg ${book.coverBg} border border-[#E3E9E5] text-white p-1.5 flex items-center justify-center text-[9px] font-bold text-center leading-tight shrink-0`}
+                                            >
+                                                {book.title}
+                                            </div>
+                                        )}
                                     </button>
                                 ))}
                                 </div>
@@ -763,19 +780,27 @@ export default function Dashboard() {
                                     onClick={() => setSelectedBook(book)}
                                     className="bg-white border border-[#E3E9E5] rounded-xl p-3 shadow-[0_1px_2px_rgba(35,75,74,0.05)] hover:shadow-md transition-all flex flex-col gap-3 text-right cursor-pointer"
                                 >
-                                    <div
-                                        className={`w-full h-[199px] rounded-lg ${book.coverBg} text-white p-3 flex flex-col justify-between`}
-                                    >
-                                        <span className="text-[9px] bg-white/15 px-1.5 py-0.5 rounded self-start">
-                                            {book.category}
-                                        </span>
-                                        <span className="text-xs font-bold text-center leading-snug">
-                                            {book.title}
-                                        </span>
-                                        <span className="text-[10px] text-white/75 text-center border-t border-white/15 pt-1">
-                                            {book.author}
-                                        </span>
-                                    </div>
+                                    {book.coverImage ? (
+                                        <img
+                                            src={book.coverImage}
+                                            alt={book.title}
+                                            className="w-full h-[199px] rounded-lg object-cover border border-[#E3E9E5]"
+                                        />
+                                    ) : (
+                                        <div
+                                            className={`w-full h-[199px] rounded-lg ${book.coverBg} text-white p-3 flex flex-col justify-between`}
+                                        >
+                                            <span className="text-[9px] bg-white/15 px-1.5 py-0.5 rounded self-start">
+                                                {book.category}
+                                            </span>
+                                            <span className="text-xs font-bold text-center leading-snug">
+                                                {book.title}
+                                            </span>
+                                            <span className="text-[10px] text-white/75 text-center border-t border-white/15 pt-1">
+                                                {book.author}
+                                            </span>
+                                        </div>
+                                    )}
 
                                     <div className="space-y-1">
                                         <BookStatusBadge status={book.status} />
@@ -838,6 +863,7 @@ export default function Dashboard() {
                             {borrows.map((item) => {
                                 const isLate = item.status === 'متأخر'
                                 const isWarning = item.status === 'قريب الاستحقاق'
+                                const isPending = item.status === 'قيد المراجعة'
                                 return (
                                     <article
                                         key={item.id}
@@ -846,11 +872,19 @@ export default function Dashboard() {
                                         }`}
                                     >
                                         <div className="flex items-start gap-4">
-                                            <div
-                                                className={`w-16 h-24 rounded-lg ${item.coverBg} border border-[#E3E9E5] text-white p-1.5 flex items-center justify-center text-[9px] font-bold text-center leading-tight shrink-0`}
-                                            >
-                                                {item.title}
-                                            </div>
+                                            {item.coverImage ? (
+                                                <img
+                                                    src={item.coverImage}
+                                                    alt={item.title}
+                                                    className="w-16 h-24 rounded-lg object-cover border border-[#E3E9E5] shrink-0"
+                                                />
+                                            ) : (
+                                                <div
+                                                    className={`w-16 h-24 rounded-lg ${item.coverBg} border border-[#E3E9E5] text-white p-1.5 flex items-center justify-center text-[9px] font-bold text-center leading-tight shrink-0`}
+                                                >
+                                                    {item.title}
+                                                </div>
+                                            )}
                                             <div className="space-y-2">
                                                 {isLate && (
                                                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#F9E6E4] text-[#A33A3A] text-[12px] font-medium">
@@ -864,7 +898,13 @@ export default function Dashboard() {
                                                         {item.statusLabel}
                                                     </span>
                                                 )}
-                                                {!isLate && !isWarning && (
+                                                {isPending && (
+                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#DCEAE5] text-[#234B4A] text-[12px] font-medium">
+                                                        <Clock className="w-3.5 h-3.5" />
+                                                        {item.statusLabel}
+                                                    </span>
+                                                )}
+                                                {!isLate && !isWarning && !isPending && (
                                                     <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-[#E3F2EA] text-[#1F6B4A] text-[12px] font-medium">
                                                         {item.statusLabel}
                                                     </span>
@@ -875,7 +915,7 @@ export default function Dashboard() {
                                                 </h2>
                                                 <p className="text-[14px] text-[#687773]">{item.dueText}</p>
 
-                                                {!isLate && (
+                                                {!isLate && !isPending && (
                                                     <div className="w-64 space-y-1 pt-1">
                                                         <div
                                                             className={`flex items-center justify-between text-[12px] ${
@@ -899,31 +939,32 @@ export default function Dashboard() {
                                         </div>
 
                                         <div className="flex items-center gap-2 shrink-0">
-                                            {isLate ? (
+                                            {isPending ? (
                                                 <button
                                                     type="button"
-                                                    onClick={() => handleReturnOrSettle(item)}
-                                                    className="h-11 px-4 rounded-[10px] bg-[#A33A3A] hover:opacity-90 text-white text-[14px] font-medium cursor-pointer"
+                                                    onClick={() => handleCancelBorrowRequest(item.id)}
+                                                    className="h-11 px-4 rounded-[10px] bg-white border border-[#E3E9E5] hover:bg-[#F9E6E4] text-[#A33A3A] text-[14px] font-medium cursor-pointer"
                                                 >
-                                                    تسوية الغرامة
+                                                    إلغاء الطلب
                                                 </button>
-                                            ) : item.renewed ? (
-                                                <span className="px-3 py-1 rounded-lg bg-[#DCEAE5] text-[#234B4A] text-[12px] font-medium">
-                                                    تم التجديد مسبقاً
+                                            ) : isLate ? (
+                                                <span className="px-3 py-2 rounded-lg bg-[#F9E6E4] text-[#A33A3A] text-[12px] font-medium">
+                                                    راجع مسؤول المكتبة لتسوية الغرامة
                                                 </span>
                                             ) : (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleRenewBorrow(item.id)}
-                                                    className="h-11 px-4 rounded-[10px] bg-white border border-[#E3E9E5] hover:bg-[#F5F7F5] text-[#263431] text-[14px] font-medium cursor-pointer"
-                                                >
-                                                    تجديد الإعارة
-                                                </button>
+                                                <span className="px-3 py-2 rounded-lg bg-[#F5F7F5] text-[#687773] text-[12px] font-medium">
+                                                    للتجديد يرجى مراجعة المكتبة
+                                                </span>
                                             )}
                                         </div>
                                     </article>
                                 )
                             })}
+                            {borrows.length === 0 && (
+                                <div className="bg-white border border-[#E3E9E5] rounded-xl p-10 text-center text-sm text-[#687773]">
+                                    لا توجد استعارات أو طلبات حالية.
+                                </div>
+                            )}
                         </section>
                     ) : (
                         <section className="space-y-4">
@@ -933,21 +974,47 @@ export default function Dashboard() {
                                     className="bg-white border border-[#E3E9E5] rounded-xl p-5 flex items-center justify-between gap-4"
                                 >
                                     <div className="flex items-center gap-4">
-                                        <div
-                                            className={`w-14 h-20 rounded-lg ${item.coverBg} text-white p-1.5 flex items-center justify-center text-[9px] font-bold text-center shrink-0`}
-                                        >
-                                            {item.title}
-                                        </div>
+                                        {item.coverImage ? (
+                                            <img
+                                                src={item.coverImage}
+                                                alt={item.title}
+                                                className="w-14 h-20 rounded-lg object-cover border border-[#E3E9E5] shrink-0"
+                                            />
+                                        ) : (
+                                            <div
+                                                className={`w-14 h-20 rounded-lg ${item.coverBg} text-white p-1.5 flex items-center justify-center text-[9px] font-bold text-center shrink-0`}
+                                            >
+                                                {item.title}
+                                            </div>
+                                        )}
                                         <div>
                                             <h3 className="text-[16px] font-medium text-[#263431]">
                                                 {item.title}
                                             </h3>
                                             <p className="text-[13px] text-[#687773]">{item.author}</p>
-                                            <p className="text-[12px] text-[#1F6B4A] mt-1">{item.returnedDate}</p>
+                                            <p
+                                                className={`text-[12px] mt-1 ${
+                                                    item.status === 'مرفوض' || item.status === 'ملغي'
+                                                        ? 'text-[#A33A3A]'
+                                                        : 'text-[#1F6B4A]'
+                                                }`}
+                                            >
+                                                {item.returnedDate}
+                                            </p>
                                         </div>
                                     </div>
-                                    <span className="px-3 py-1 rounded-lg bg-[#E3F2EA] text-[#1F6B4A] text-xs font-medium">
-                                        مكتملة
+                                    <span
+                                        className={`px-3 py-1 rounded-lg text-xs font-medium ${
+                                            item.status === 'مرفوض' || item.status === 'ملغي'
+                                                ? 'bg-[#F9E6E4] text-[#A33A3A]'
+                                                : 'bg-[#E3F2EA] text-[#1F6B4A]'
+                                        }`}
+                                    >
+                                        {item.status === 'مرفوض'
+                                            ? 'مرفوض'
+                                            : item.status === 'ملغي'
+                                                ? 'ملغي'
+                                                : 'مكتملة'}
                                     </span>
                                 </article>
                             ))}
@@ -986,11 +1053,19 @@ export default function Dashboard() {
                                     className="bg-white border border-[#E3E9E5] rounded-xl p-6 shadow-[0_1px_2px_rgba(35,75,74,0.05)] flex flex-col sm:flex-row sm:items-center justify-between gap-6"
                                 >
                                     <div className="flex items-start gap-4">
-                                        <div
-                                            className={`w-16 h-24 rounded-lg ${res.coverBg} border border-[#E3E9E5] text-white p-1.5 flex items-center justify-center text-[9px] font-bold text-center leading-tight shrink-0`}
-                                        >
-                                            {res.title}
-                                        </div>
+                                        {res.coverImage ? (
+                                            <img
+                                                src={res.coverImage}
+                                                alt={res.title}
+                                                className="w-16 h-24 rounded-lg object-cover border border-[#E3E9E5] shrink-0"
+                                            />
+                                        ) : (
+                                            <div
+                                                className={`w-16 h-24 rounded-lg ${res.coverBg} border border-[#E3E9E5] text-white p-1.5 flex items-center justify-center text-[9px] font-bold text-center leading-tight shrink-0`}
+                                            >
+                                                {res.title}
+                                            </div>
+                                        )}
                                         <div className="space-y-2">
                                             <div className="flex flex-wrap items-center gap-2">
                                                 {res.status === 'ready' && (
@@ -1113,6 +1188,7 @@ export default function Dashboard() {
             {/* نافذة تفاصيل الكتاب عند الضغط على أي كتاب */}
             <BookDetailModal
                 book={selectedBook}
+                hasOverdue={hasOverdue}
                 onClose={() => setSelectedBook(null)}
                 onBorrow={handleBorrowFromModal}
                 onReserve={handleReserveFromModal}

@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS books (
     available_copies  INTEGER NOT NULL DEFAULT 1,
     is_rentable       INTEGER NOT NULL DEFAULT 1,
     cover_bg          TEXT NOT NULL DEFAULT 'bg-gradient-to-b from-[#234B4A] to-[#0f2625]',
+    cover_image       TEXT DEFAULT '',
     is_new            INTEGER NOT NULL DEFAULT 0,
     is_suggested      INTEGER NOT NULL DEFAULT 0,
     created_at        TEXT NOT NULL DEFAULT (datetime('now'))

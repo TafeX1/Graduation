@@ -75,17 +75,20 @@ router.post('/login', async (req, res) => {
         purpose: 'login',
     })
 
+    if (!delivery.delivered) {
+        return res.status(503).json({
+            error: 'تعذر إرسال رمز التحقق عبر Gmail — يرجى التأكد من إضافة GMAIL_USER و GMAIL_APP_PASSWORD في ملف .env',
+        })
+    }
+
     return res.json({
-        message: delivery.delivered
-            ? `تم إرسال رمز التحقق إلى ${delivery.channel === 'sms' ? 'رقم هاتفك' : 'بريدك الإلكتروني'}`
-            : 'تم إنشاء رمز التحقق',
+        message: `تم إرسال رمز التحقق إلى ${delivery.channel === 'sms' ? 'رقم هاتفك' : 'بريدك الإلكتروني'}`,
         email: user.email,
         phone: user.phone,
         channel: delivery.channel,
         target: delivery.target,
-        delivered: delivery.delivered,
+        delivered: true,
         role: user.role,
-        demoOtp: delivery.delivered ? undefined : code,
     })
 })
 
@@ -163,12 +166,17 @@ router.post('/resend-otp', async (req, res) => {
         purpose,
     })
 
+    if (!delivery.delivered) {
+        return res.status(503).json({
+            error: 'تعذر إعادة إرسال رمز التحقق عبر Gmail — تأكد من إعدادات ملف .env',
+        })
+    }
+
     return res.json({
         message: 'تم إرسال رمز تحقق جديد',
-        delivered: delivery.delivered,
+        delivered: true,
         channel: delivery.channel,
         target: delivery.target,
-        demoOtp: delivery.delivered ? undefined : code,
     })
 })
 
@@ -231,15 +239,21 @@ router.post('/register', async (req, res) => {
         purpose: 'register',
     })
 
+    if (!delivery.delivered) {
+        db.prepare(`DELETE FROM users WHERE usersID = ?`).run(userId)
+        return res.status(503).json({
+            error: 'تعذر إرسال رمز التحقق عبر Gmail — تأكد من إضافة GMAIL_USER و GMAIL_APP_PASSWORD في ملف .env',
+        })
+    }
+
     return res.status(201).json({
-        message: 'تم إنشاء الحساب وإرسال رمز التأكيد',
+        message: 'تم إنشاء الحساب وإرسال رمز التأكيد إلى بريدك الإلكتروني',
         email,
         phone,
         role: 'user',
-        delivered: delivery.delivered,
+        delivered: true,
         channel: delivery.channel,
         target: delivery.target,
-        demoOtp: delivery.delivered ? undefined : code,
     })
 })
 

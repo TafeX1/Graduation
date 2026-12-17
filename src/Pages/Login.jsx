@@ -23,7 +23,6 @@ export default function Login() {
         channel: 'gmail',
         target: '',
         role: 'user',
-        demoOtp: '',
     })
 
     const handleLoginSubmit = async (e) => {
@@ -50,7 +49,6 @@ export default function Login() {
                 channel: data.channel || 'gmail',
                 target: data.target || data.email,
                 role: data.role,
-                demoOtp: data.demoOtp || '',
             })
             setShowOtpModal(true)
         } catch (err) {
@@ -327,7 +325,6 @@ export default function Login() {
                     channel={otpData.channel}
                     target={otpData.target}
                     role={otpData.role}
-                    demoOtp={otpData.demoOtp}
                 />
             )}
         </div>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle2, ChevronDown, Info, Plus, RotateCcw, Search, X } from 'lucide-react'
+import { AlertTriangle, CalendarPlus, Check, CheckCircle2, ChevronDown, Info, Plus, RotateCcw, Search, X } from 'lucide-react'
 import { apiRequest } from '../../utils/api'
 
 const ITEMS_BATCH = 20
@@ -15,12 +15,14 @@ function getDueDateISO(days = 14) {
 }
 
 export default function BorrowingManagement() {
-    const [activeTab, setActiveTab] = useState('active')
+    const [activeTab, setActiveTab] = useState('pending')
     const [search, setSearch] = useState('')
+    const [pendingRequests, setPendingRequests] = useState([])
     const [activeLoans, setActiveLoans] = useState([])
     const [history, setHistory] = useState([])
     const [usersOptions, setUsersOptions] = useState([])
     const [booksOptions, setBooksOptions] = useState([])
+    const [actionError, setActionError] = useState('')
 
     const [activeLimit, setActiveLimit] = useState(ITEMS_BATCH)
     const [historyLimit, setHistoryLimit] = useState(ITEMS_BATCH)
@@ -40,6 +42,7 @@ export default function BorrowingManagement() {
     const loadBorrowingsData = async () => {
         try {
             const data = await apiRequest('/api/admin/borrowings')
+            if (data.pendingRequests) setPendingRequests(data.pendingRequests)
             if (data.activeLoans) {
                 setActiveLoans(data.activeLoans)
                 if (data.activeLoans[0]) setSelectedLoanId(data.activeLoans[0].id)
@@ -58,6 +61,7 @@ export default function BorrowingManagement() {
             try {
                 const data = await apiRequest('/api/admin/borrowings')
                 if (!active) return
+                if (data.pendingRequests) setPendingRequests(data.pendingRequests)
                 if (data.activeLoans) {
                     setActiveLoans(data.activeLoans)
                     if (data.activeLoans[0]) setSelectedLoanId(data.activeLoans[0].id)
@@ -76,6 +80,9 @@ export default function BorrowingManagement() {
     }, [])
 
     const q = search.trim().toLowerCase()
+    const filteredPending = pendingRequests.filter(
+        (r) => !q || r.user.toLowerCase().includes(q) || r.book.toLowerCase().includes(q)
+    )
     const filteredActive = activeLoans.filter(
         (l) => !q || l.user.toLowerCase().includes(q) || l.book.toLowerCase().includes(q)
     )
@@ -98,6 +105,7 @@ export default function BorrowingManagement() {
         e.preventDefault()
         if (!borrowForm.userId || !borrowForm.bookId) return
         try {
+            setActionError('')
             await apiRequest('/api/admin/borrowings', {
                 method: 'POST',
                 body: JSON.stringify({
@@ -115,8 +123,38 @@ export default function BorrowingManagement() {
                 borrowDate: getTodayISO(),
                 dueDate: getDueDateISO(14),
             })
-        } catch {
-            // keep modal open
+        } catch (err) {
+            setActionError(err.message)
+        }
+    }
+
+    const handleApproveRequest = async (id) => {
+        try {
+            setActionError('')
+            await apiRequest(`/api/admin/borrowings/${id}/approve`, { method: 'PATCH' })
+            await loadBorrowingsData()
+        } catch (err) {
+            setActionError(err.message)
+        }
+    }
+
+    const handleRejectRequest = async (id) => {
+        try {
+            setActionError('')
+            await apiRequest(`/api/admin/borrowings/${id}/reject`, { method: 'PATCH' })
+            await loadBorrowingsData()
+        } catch (err) {
+            setActionError(err.message)
+        }
+    }
+
+    const handleAdminRenew = async (id) => {
+        try {
+            setActionError('')
+            await apiRequest(`/api/admin/borrowings/${id}/renew`, { method: 'PATCH' })
+            await loadBorrowingsData()
+        } catch (err) {
+            setActionError(err.message)
         }
     }
 
@@ -124,14 +162,15 @@ export default function BorrowingManagement() {
         e.preventDefault()
         if (!selectedLoan) return
         try {
+            setActionError('')
             await apiRequest(`/api/admin/borrowings/${selectedLoan.id}/return`, {
                 method: 'PATCH',
                 body: JSON.stringify({ returnDate }),
             })
             await loadBorrowingsData()
             setReturnModalOpen(false)
-        } catch {
-            // keep modal open
+        } catch (err) {
+            setActionError(err.message)
         }
     }
 
@@ -174,9 +213,38 @@ export default function BorrowingManagement() {
             </div>
 
             {/* Tabs & Search Bar Container */}
+            {actionError && (
+                <div className="bg-[#FCE8E6] border border-red-200 text-[#C5221F] px-4 py-3 rounded-xl text-sm flex items-center justify-between gap-3">
+                    <span>{actionError}</span>
+                    <button
+                        type="button"
+                        onClick={() => setActionError('')}
+                        className="text-xs font-bold cursor-pointer"
+                    >
+                        إغلاق
+                    </button>
+                </div>
+            )}
+
             <div className="bg-white rounded-2xl border border-[#E3E9E5] p-5 shadow-sm space-y-5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E3E9E5] pb-4">
-                    <div className="flex items-center gap-2 bg-[#F5F7F5] p-1 rounded-xl w-fit border border-[#E3E9E5]">
+                    <div className="flex items-center gap-2 bg-[#F5F7F5] p-1 rounded-xl w-fit border border-[#E3E9E5] flex-wrap">
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab('pending')}
+                            className={`px-4 py-2 rounded-lg text-sm transition-all cursor-pointer flex items-center gap-2 ${
+                                activeTab === 'pending'
+                                    ? 'font-semibold bg-white text-[#234B4A] shadow-sm'
+                                    : 'font-medium text-[#687773] hover:text-[#263431]'
+                            }`}
+                        >
+                            <span>طلبات الاستعارة</span>
+                            {pendingRequests.length > 0 && (
+                                <span className="px-2 py-0.5 rounded-full text-xs bg-[#234B4A] text-white">
+                                    {pendingRequests.length}
+                                </span>
+                            )}
+                        </button>
                         <button
                             type="button"
                             onClick={() => setActiveTab('active')}
@@ -217,8 +285,84 @@ export default function BorrowingManagement() {
                     </div>
                 </div>
 
-                {/* Tab 1: الإعارات الحالية */}
-                {activeTab === 'active' ? (
+                {/* Tab 0: طلبات الاستعارة المعلقة */}
+                {activeTab === 'pending' ? (
+                    <div className="overflow-x-auto rounded-xl border border-[#E3E9E5]">
+                        <table className="w-full text-right text-sm">
+                            <thead className="bg-[#F5F7F5] text-[#687773] font-semibold border-b border-[#E3E9E5]">
+                                <tr>
+                                    <th className="py-3.5 px-4">اسم المستخدم</th>
+                                    <th className="py-3.5 px-4">اسم الكتاب</th>
+                                    <th className="py-3.5 px-4">تاريخ الطلب</th>
+                                    <th className="py-3.5 px-4 text-center">النسخ المتاحة</th>
+                                    <th className="py-3.5 px-4 text-center">الإجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-[#E3E9E5] bg-white">
+                                {filteredPending.map((req) => (
+                                    <tr key={req.id} className="hover:bg-[#F5F7F5]/50 transition-colors">
+                                        <td className="py-4 px-4">
+                                            <div className="flex items-center gap-3">
+                                                <div className="w-9 h-9 rounded-xl font-bold text-xs flex items-center justify-center shrink-0 bg-[#DCEAE5]/70 text-[#234B4A]">
+                                                    {req.initials}
+                                                </div>
+                                                <div>
+                                                    <p className="font-semibold text-[#263431]">{req.user}</p>
+                                                    <p className="text-xs text-[#687773]">
+                                                        رقم العضوية: {req.memberId}
+                                                        {req.hasOverdue && (
+                                                            <span className="text-[#C5221F] font-semibold mr-2">
+                                                                • لديه كتب متأخرة
+                                                            </span>
+                                                        )}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td className="py-4 px-4">
+                                            <p className="font-semibold text-[#263431]">{req.book}</p>
+                                            <p className="text-xs text-[#687773]">التصنيف: {req.category}</p>
+                                        </td>
+                                        <td className="py-4 px-4 text-[#263431] font-medium">
+                                            {req.requestDate}
+                                        </td>
+                                        <td className="py-4 px-4 text-center font-semibold text-[#234B4A]">
+                                            {req.availableCopies}
+                                        </td>
+                                        <td className="py-4 px-4 text-center">
+                                            <div className="flex items-center justify-center gap-2">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleApproveRequest(req.id)}
+                                                    disabled={req.availableCopies <= 0 || req.hasOverdue}
+                                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#234B4A] hover:bg-[#1B3B3A] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer disabled:cursor-not-allowed"
+                                                >
+                                                    <Check className="w-3.5 h-3.5" />
+                                                    <span>موافقة</span>
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleRejectRequest(req.id)}
+                                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-red-300 text-[#C5221F] hover:bg-[#FCE8E6] text-xs font-semibold cursor-pointer"
+                                                >
+                                                    <X className="w-3.5 h-3.5" />
+                                                    <span>رفض</span>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))}
+                                {filteredPending.length === 0 && (
+                                    <tr>
+                                        <td colSpan={5} className="py-10 text-center text-[#687773] text-sm">
+                                            لا توجد طلبات استعارة قيد المراجعة حالياً.
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                ) : activeTab === 'active' ? (
                     <div>
                         <div className="overflow-x-auto rounded-xl border border-[#E3E9E5]">
                             <table className="w-full text-right text-sm">
@@ -284,18 +428,30 @@ export default function BorrowingManagement() {
                                                 )}
                                             </td>
                                             <td className="py-4 px-4 text-center">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleOpenReturnFor(loan)}
-                                                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border text-xs font-semibold transition-all cursor-pointer ${
-                                                        loan.late
-                                                            ? 'border-red-400 text-red-600 hover:bg-red-600 hover:text-white'
-                                                            : 'border-[#356B64] text-[#356B64] hover:bg-[#356B64] hover:text-white'
-                                                    }`}
-                                                >
-                                                    <RotateCcw className="w-3.5 h-3.5" />
-                                                    <span>تسجيل الإرجاع</span>
-                                                </button>
+                                                <div className="flex items-center justify-center gap-2 flex-wrap">
+                                                    {!loan.late && !loan.renewed && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleAdminRenew(loan.id)}
+                                                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#234B4A] text-[#234B4A] hover:bg-[#DCEAE5]/60 text-xs font-semibold transition-all cursor-pointer"
+                                                        >
+                                                            <CalendarPlus className="w-3.5 h-3.5" />
+                                                            <span>تجديد الإعارة</span>
+                                                        </button>
+                                                    )}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleOpenReturnFor(loan)}
+                                                        className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border text-xs font-semibold transition-all cursor-pointer ${
+                                                            loan.late
+                                                                ? 'border-red-400 text-red-600 hover:bg-red-600 hover:text-white'
+                                                                : 'border-[#356B64] text-[#356B64] hover:bg-[#356B64] hover:text-white'
+                                                        }`}
+                                                    >
+                                                        <RotateCcw className="w-3.5 h-3.5" />
+                                                        <span>{loan.late ? 'تسوية الغرامة والإرجاع' : 'تسجيل الإرجاع'}</span>
+                                                    </button>
+                                                </div>
                                             </td>
                                         </tr>
                                     ))}
@@ -625,6 +781,17 @@ export default function BorrowingManagement() {
                                 />
                             </div>
 
+                            {selectedLoan.late && (
+                                <div className="p-3 bg-[#FCE8E6] rounded-xl border border-red-200 flex items-start gap-2 text-xs text-[#C5221F]">
+                                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                                    <p>
+                                        تأخير <strong>{selectedLoan.lateDays} أيام</strong> — الغرامة المستحقة:{' '}
+                                        <strong>{selectedLoan.fineAmount} ر.س</strong>. بتأكيد الإرجاع يتم تسوية الغرامة
+                                        وإزالة الحظر عن حساب العضو.
+                                    </p>
+                                </div>
+                            )}
+
                             <div className="p-3 bg-[#DCEAE5]/40 rounded-xl border border-[#DCEAE5] flex items-start gap-2 text-xs text-[#263431]">
                                 <CheckCircle2 className="w-4 h-4 text-[#234B4A] shrink-0 mt-0.5" />
                                 <p>
@@ -645,7 +812,7 @@ export default function BorrowingManagement() {
                                     type="submit"
                                     className="px-6 py-2.5 rounded-xl bg-[#356B64] hover:bg-[#234B4A] text-white font-semibold text-sm shadow-sm cursor-pointer"
                                 >
-                                    تأكيد الإرجاع
+                                    {selectedLoan.late ? 'تسوية الغرامة وتأكيد الإرجاع' : 'تأكيد الإرجاع'}
                                 </button>
                             </div>
                         </form>

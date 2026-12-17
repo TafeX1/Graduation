@@ -16,6 +16,12 @@ export function initDatabase() {
     const schema = fs.readFileSync(SCHEMA_PATH, 'utf8')
     db.exec(schema)
 
+    // ترقية آمنة لقاعدة البيانات الحالية إن لم يكن عمود cover_image موجوداً
+    const bookCols = db.prepare(`PRAGMA table_info(books)`).all()
+    if (!bookCols.some((c) => c.name === 'cover_image')) {
+        db.exec(`ALTER TABLE books ADD COLUMN cover_image TEXT DEFAULT ''`)
+    }
+
     const userCount = db.prepare('SELECT COUNT(*) AS count FROM users').get().count
     if (userCount > 0) return
 

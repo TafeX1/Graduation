@@ -274,7 +274,7 @@ export default function AdminSettings({ onNavigateHome }) {
                                 <input
                                     type="number"
                                     min="1"
-                                    max="365"
+                                    max="14"
                                     required
                                     value={librarySettings.loanDuration}
                                     onChange={(e) =>
@@ -290,7 +290,7 @@ export default function AdminSettings({ onNavigateHome }) {
                                 </span>
                             </div>
                             <p className="text-[13px] text-[#414848] mt-2">
-                                تُطبق هذه المدة تلقائياً عند تسجيل أي عملية إعارة جديدة.
+                                تُطبق هذه المدة تلقائياً عند تسجيل أي عملية إعارة جديدة (بحد أقصى 14 يوماً).
                             </p>
                         </div>
 

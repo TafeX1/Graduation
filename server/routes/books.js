@@ -26,6 +26,7 @@ export function formatBookRow(row) {
         status: getReaderStatus(row.available_copies),
         isRentable: Boolean(row.is_rentable),
         coverBg: row.cover_bg,
+        coverImage: row.cover_image || '',
         isNew: Boolean(row.is_new),
         isSuggested: Boolean(row.is_suggested),
     }
@@ -57,6 +58,7 @@ router.post('/', requireAuth, requireAdmin, (req, res) => {
     const description = String(req.body?.description || '').trim()
     const total = Math.max(1, Number(req.body?.total) || 1)
     const available = Math.min(total, Math.max(0, Number(req.body?.available ?? total)))
+    const coverImage = String(req.body?.coverImage || '')
 
     if (!title || !author) {
         return res.status(400).json({ error: 'عنوان الكتاب واسم المؤلف مطلوبان' })
@@ -64,10 +66,10 @@ router.post('/', requireAuth, requireAdmin, (req, res) => {
 
     const result = db
         .prepare(
-            `INSERT INTO books (title, author, category, language, pages, year, description, quantity, available_copies, is_new, is_suggested)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1)`
+            `INSERT INTO books (title, author, category, language, pages, year, description, quantity, available_copies, cover_image, is_new, is_suggested)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1)`
         )
-        .run(title, author, category, language, pages, year, description, total, available)
+        .run(title, author, category, language, pages, year, description, total, available, coverImage)
 
     const created = db.prepare(`SELECT * FROM books WHERE booksID = ?`).get(result.lastInsertRowid)
     return res.status(201).json({ book: formatBookRow(created) })
@@ -86,12 +88,13 @@ router.put('/:id', requireAuth, requireAdmin, (req, res) => {
     const description = String(req.body?.description ?? existing.description).trim()
     const total = Math.max(1, Number(req.body?.total ?? existing.quantity))
     const available = Math.min(total, Math.max(0, Number(req.body?.available ?? existing.available_copies)))
+    const coverImage = req.body?.coverImage !== undefined ? String(req.body.coverImage || '') : existing.cover_image || ''
 
     db.prepare(
         `UPDATE books
-         SET title = ?, author = ?, category = ?, description = ?, quantity = ?, available_copies = ?
+         SET title = ?, author = ?, category = ?, description = ?, quantity = ?, available_copies = ?, cover_image = ?
          WHERE booksID = ?`
-    ).run(title, author, category, description, total, available, id)
+    ).run(title, author, category, description, total, available, coverImage, id)
 
     const updated = db.prepare(`SELECT * FROM books WHERE booksID = ?`).get(id)
     return res.json({ book: formatBookRow(updated) })
