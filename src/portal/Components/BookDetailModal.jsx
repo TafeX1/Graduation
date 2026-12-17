@@ -52,7 +52,21 @@ export default function BookDetailModal({
             {/* القسم الأول: بطاقة تفاصيل الكتاب */}
             <section className="w-full bg-white border border-[#E3E9E5] rounded-xl shadow-[0_1px_2px_rgba(35,75,74,0.05)] p-6 sm:p-8 flex flex-col md:flex-row gap-8 items-start">
                 {/* غلاف الكتاب */}
-                <div className="w-full md:w-[248px] h-[340px] md:h-[371px] bg-[#F5F7F5] border border-[#E3E9E5] rounded-xl shadow-[0_1px_2px_rgba(35,75,74,0.05)] overflow-hidden flex items-center justify-center shrink-0">
+                <div className="relative w-full md:w-[248px] h-[340px] md:h-[371px] bg-[#F5F7F5] border border-[#E3E9E5] rounded-xl shadow-[0_1px_2px_rgba(35,75,74,0.05)] overflow-hidden flex items-center justify-center shrink-0">
+                    {onToggleFavorite && (
+                        <button
+                            type="button"
+                            onClick={() => onToggleFavorite(book)}
+                            title={isFavorite ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة'}
+                            className="absolute top-3 left-3 z-10 w-10 h-10 rounded-full bg-white/95 border border-[#E3E9E5] shadow-sm flex items-center justify-center cursor-pointer hover:scale-105 transition"
+                        >
+                            <Heart
+                                className={`w-5 h-5 ${
+                                    isFavorite ? 'fill-[#A33A3A] text-[#A33A3A]' : 'text-[#263431]'
+                                }`}
+                            />
+                        </button>
+                    )}
                     {book.coverImage ? (
                         <img
                             src={book.coverImage}
@@ -143,21 +157,6 @@ export default function BookDetailModal({
                         >
                             <Share2 className="w-5 h-5" />
                         </button>
-
-                        {onToggleFavorite && (
-                            <button
-                                type="button"
-                                onClick={() => onToggleFavorite(book)}
-                                title={isFavorite ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}
-                                className={`w-12 h-12 rounded-[10px] border flex items-center justify-center cursor-pointer transition-colors ${
-                                    isFavorite
-                                        ? 'border-[#A33A3A]/30 bg-[#F9E6E4] text-[#A33A3A]'
-                                        : 'border-[#E3E9E5] bg-white hover:bg-[#F5F7F5] text-[#263431]'
-                                }`}
-                            >
-                                <Heart className={`w-5 h-5 ${isFavorite ? 'fill-[#A33A3A]' : ''}`} />
-                            </button>
-                        )}
 
                         {isAvailable && (
                             <button
