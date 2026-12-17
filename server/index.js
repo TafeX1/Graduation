@@ -25,14 +25,25 @@ try {
 
 const PORT = Number(process.env.PORT) || 5000
 
-initDatabase()
-
 const app = express()
 app.use(cors())
 app.use(express.json({ limit: '5mb' }))
 
+app.use('/api', async (_req, _res, next) => {
+    try {
+        await initDatabase()
+        next()
+    } catch (err) {
+        next(err)
+    }
+})
+
 app.get('/api/health', (req, res) => {
-    res.json({ ok: true, database: 'sqlite', timestamp: new Date().toISOString() })
+    res.json({
+        ok: true,
+        database: process.env.TURSO_DATABASE_URL ? 'turso' : 'sqlite',
+        timestamp: new Date().toISOString(),
+    })
 })
 
 app.use('/api/auth', authRoutes)
@@ -53,11 +64,24 @@ app.use((err, req, res, _next) => {
     res.status(500).json({ error: 'حدث خطأ داخلي في الخادم' })
 })
 
-app.listen(PORT, () => {
-    console.log(`Library Backend running on http://localhost:${PORT}`)
-    if (hasGmailConfig()) {
-        console.log(`Gmail Real OTP: ACTIVE (${process.env.GMAIL_USER})`)
-    } else {
-        console.log('Gmail Real OTP: NOT CONFIGURED (edit .env with GMAIL_USER and GMAIL_APP_PASSWORD)')
-    }
-})
+if (!process.env.VERCEL) {
+    initDatabase()
+        .then(() => {
+            app.listen(PORT, () => {
+                console.log(`Library Backend running on http://localhost:${PORT}`)
+                if (hasGmailConfig()) {
+                    console.log(`Gmail Real OTP: ACTIVE (${process.env.GMAIL_USER})`)
+                } else {
+                    console.log(
+                        'Gmail Real OTP: NOT CONFIGURED (edit .env with GMAIL_USER and GMAIL_APP_PASSWORD)'
+                    )
+                }
+            })
+        })
+        .catch((err) => {
+            console.error('Database initialization failed:', err)
+            process.exit(1)
+        })
+}
+
+export default app

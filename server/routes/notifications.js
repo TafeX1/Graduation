@@ -14,38 +14,39 @@ function formatNotif(row) {
     }
 }
 
-router.get('/', requireAuth, (req, res) => {
+router.get('/', requireAuth, async (req, res) => {
     const rows =
         req.user.role === 'admin'
-            ? db
-                  .prepare(
-                      `SELECT * FROM notifications WHERE target_role = 'admin' ORDER BY notificationID DESC LIMIT 15`
-                  )
-                  .all()
-            : db
-                  .prepare(
-                      `SELECT * FROM notifications WHERE usersID = ? ORDER BY notificationID DESC LIMIT 15`
-                  )
-                  .all(req.user.usersID)
+            ? await db.all(
+                  `SELECT * FROM notifications WHERE target_role = 'admin' ORDER BY notificationID DESC LIMIT 15`
+              )
+            : await db.all(
+                  `SELECT * FROM notifications WHERE usersID = ? ORDER BY notificationID DESC LIMIT 15`,
+                  req.user.usersID
+              )
 
     return res.json({ notifications: rows.map(formatNotif) })
 })
 
-router.patch('/read-all', requireAuth, (req, res) => {
+router.patch('/read-all', requireAuth, async (req, res) => {
     if (req.user.role === 'admin') {
-        db.prepare(`UPDATE notifications SET is_read = 1 WHERE target_role = 'admin'`).run()
+        await db.run(`UPDATE notifications SET is_read = 1 WHERE target_role = 'admin'`)
     } else {
-        db.prepare(`UPDATE notifications SET is_read = 1 WHERE usersID = ?`).run(req.user.usersID)
+        await db.run(`UPDATE notifications SET is_read = 1 WHERE usersID = ?`, req.user.usersID)
     }
     return res.json({ updated: true })
 })
 
-router.patch('/:id/read', requireAuth, (req, res) => {
+router.patch('/:id/read', requireAuth, async (req, res) => {
     const id = Number(req.params.id)
     if (req.user.role === 'admin') {
-        db.prepare(`UPDATE notifications SET is_read = 1 WHERE notificationID = ? AND target_role = 'admin'`).run(id)
+        await db.run(
+            `UPDATE notifications SET is_read = 1 WHERE notificationID = ? AND target_role = 'admin'`,
+            id
+        )
     } else {
-        db.prepare(`UPDATE notifications SET is_read = 1 WHERE notificationID = ? AND usersID = ?`).run(
+        await db.run(
+            `UPDATE notifications SET is_read = 1 WHERE notificationID = ? AND usersID = ?`,
             id,
             req.user.usersID
         )

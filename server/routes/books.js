@@ -32,23 +32,21 @@ export function formatBookRow(row) {
     }
 }
 
-router.get('/', requireAuth, (req, res) => {
-    const books = db.prepare(`SELECT * FROM books ORDER BY booksID DESC`).all().map(formatBookRow)
-    const categories = db
-        .prepare(
-            `SELECT c.categoryID AS id, c.name, c.description, c.updated_label AS updated,
-                    COUNT(b.booksID) AS count
-             FROM categories c
-             LEFT JOIN books b ON b.category = c.name
-             GROUP BY c.categoryID
-             ORDER BY c.categoryID ASC`
-        )
-        .all()
+router.get('/', requireAuth, async (req, res) => {
+    const books = (await db.all(`SELECT * FROM books ORDER BY booksID DESC`)).map(formatBookRow)
+    const categories = await db.all(
+        `SELECT c.categoryID AS id, c.name, c.description, c.updated_label AS updated,
+                COUNT(b.booksID) AS count
+         FROM categories c
+         LEFT JOIN books b ON b.category = c.name
+         GROUP BY c.categoryID
+         ORDER BY c.categoryID ASC`
+    )
 
     return res.json({ books, categories })
 })
 
-router.post('/', requireAuth, requireAdmin, (req, res) => {
+router.post('/', requireAuth, requireAdmin, async (req, res) => {
     const title = String(req.body?.title || '').trim()
     const author = String(req.body?.author || '').trim()
     const category = String(req.body?.category || '').trim() || 'الأدب'
@@ -64,20 +62,28 @@ router.post('/', requireAuth, requireAdmin, (req, res) => {
         return res.status(400).json({ error: 'عنوان الكتاب واسم المؤلف مطلوبان' })
     }
 
-    const result = db
-        .prepare(
-            `INSERT INTO books (title, author, category, language, pages, year, description, quantity, available_copies, cover_image, is_new, is_suggested)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1)`
-        )
-        .run(title, author, category, language, pages, year, description, total, available, coverImage)
+    const result = await db.run(
+        `INSERT INTO books (title, author, category, language, pages, year, description, quantity, available_copies, cover_image, is_new, is_suggested)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1)`,
+        title,
+        author,
+        category,
+        language,
+        pages,
+        year,
+        description,
+        total,
+        available,
+        coverImage
+    )
 
-    const created = db.prepare(`SELECT * FROM books WHERE booksID = ?`).get(result.lastInsertRowid)
+    const created = await db.get(`SELECT * FROM books WHERE booksID = ?`, result.lastInsertRowid)
     return res.status(201).json({ book: formatBookRow(created) })
 })
 
-router.put('/:id', requireAuth, requireAdmin, (req, res) => {
+router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
     const id = Number(req.params.id)
-    const existing = db.prepare(`SELECT * FROM books WHERE booksID = ?`).get(id)
+    const existing = await db.get(`SELECT * FROM books WHERE booksID = ?`, id)
     if (!existing) {
         return res.status(404).json({ error: 'الكتاب غير موجود' })
     }
@@ -88,28 +94,37 @@ router.put('/:id', requireAuth, requireAdmin, (req, res) => {
     const description = String(req.body?.description ?? existing.description).trim()
     const total = Math.max(1, Number(req.body?.total ?? existing.quantity))
     const available = Math.min(total, Math.max(0, Number(req.body?.available ?? existing.available_copies)))
-    const coverImage = req.body?.coverImage !== undefined ? String(req.body.coverImage || '') : existing.cover_image || ''
+    const coverImage =
+        req.body?.coverImage !== undefined ? String(req.body.coverImage || '') : existing.cover_image || ''
 
-    db.prepare(
+    await db.run(
         `UPDATE books
          SET title = ?, author = ?, category = ?, description = ?, quantity = ?, available_copies = ?, cover_image = ?
-         WHERE booksID = ?`
-    ).run(title, author, category, description, total, available, coverImage, id)
+         WHERE booksID = ?`,
+        title,
+        author,
+        category,
+        description,
+        total,
+        available,
+        coverImage,
+        id
+    )
 
-    const updated = db.prepare(`SELECT * FROM books WHERE booksID = ?`).get(id)
+    const updated = await db.get(`SELECT * FROM books WHERE booksID = ?`, id)
     return res.json({ book: formatBookRow(updated) })
 })
 
-router.delete('/:id', requireAuth, requireAdmin, (req, res) => {
+router.delete('/:id', requireAuth, requireAdmin, async (req, res) => {
     const id = Number(req.params.id)
-    const result = db.prepare(`DELETE FROM books WHERE booksID = ?`).run(id)
+    const result = await db.run(`DELETE FROM books WHERE booksID = ?`, id)
     if (result.changes === 0) {
         return res.status(404).json({ error: 'الكتاب غير موجود' })
     }
     return res.json({ deleted: true })
 })
 
-router.post('/categories', requireAuth, requireAdmin, (req, res) => {
+router.post('/categories', requireAuth, requireAdmin, async (req, res) => {
     const name = String(req.body?.name || '').trim()
     const description = String(req.body?.description || '').trim() || 'تصنيف جديد في المكتبة'
 
@@ -117,14 +132,16 @@ router.post('/categories', requireAuth, requireAdmin, (req, res) => {
         return res.status(400).json({ error: 'اسم التصنيف مطلوب' })
     }
 
-    const exists = db.prepare(`SELECT categoryID FROM categories WHERE name = ?`).get(name)
+    const exists = await db.get(`SELECT categoryID FROM categories WHERE name = ?`, name)
     if (exists) {
         return res.status(409).json({ error: 'هذا التصنيف موجود بالفعل' })
     }
 
-    const result = db
-        .prepare(`INSERT INTO categories (name, description, updated_label) VALUES (?, ?, 'الآن')`)
-        .run(name, description)
+    const result = await db.run(
+        `INSERT INTO categories (name, description, updated_label) VALUES (?, ?, 'الآن')`,
+        name,
+        description
+    )
 
     return res.status(201).json({
         category: {
@@ -137,9 +154,9 @@ router.post('/categories', requireAuth, requireAdmin, (req, res) => {
     })
 })
 
-router.put('/categories/:id', requireAuth, requireAdmin, (req, res) => {
+router.put('/categories/:id', requireAuth, requireAdmin, async (req, res) => {
     const id = Number(req.params.id)
-    const existing = db.prepare(`SELECT * FROM categories WHERE categoryID = ?`).get(id)
+    const existing = await db.get(`SELECT * FROM categories WHERE categoryID = ?`, id)
     if (!existing) {
         return res.status(404).json({ error: 'التصنيف غير موجود' })
     }
@@ -152,46 +169,49 @@ router.put('/categories/:id', requireAuth, requireAdmin, (req, res) => {
     }
 
     if (name !== existing.name) {
-        const duplicate = db
-            .prepare(`SELECT categoryID FROM categories WHERE name = ? AND categoryID != ?`)
-            .get(name, id)
+        const duplicate = await db.get(
+            `SELECT categoryID FROM categories WHERE name = ? AND categoryID != ?`,
+            name,
+            id
+        )
         if (duplicate) {
             return res.status(409).json({ error: 'هذا التصنيف موجود بالفعل' })
         }
-        db.prepare(`UPDATE books SET category = ? WHERE category = ?`).run(name, existing.name)
+        await db.run(`UPDATE books SET category = ? WHERE category = ?`, name, existing.name)
     }
 
-    db.prepare(`UPDATE categories SET name = ?, description = ?, updated_label = 'الآن' WHERE categoryID = ?`).run(
+    await db.run(
+        `UPDATE categories SET name = ?, description = ?, updated_label = 'الآن' WHERE categoryID = ?`,
         name,
         description,
         id
     )
 
-    const count = db.prepare(`SELECT COUNT(*) AS cnt FROM books WHERE category = ?`).get(name).cnt
+    const countRow = await db.get(`SELECT COUNT(*) AS cnt FROM books WHERE category = ?`, name)
     return res.json({
         category: {
             id,
             name,
             description,
-            count,
+            count: Number(countRow?.cnt || 0),
             updated: 'الآن',
         },
     })
 })
 
-router.delete('/categories/:id', requireAuth, requireAdmin, (req, res) => {
+router.delete('/categories/:id', requireAuth, requireAdmin, async (req, res) => {
     const id = Number(req.params.id)
-    const existing = db.prepare(`SELECT * FROM categories WHERE categoryID = ?`).get(id)
+    const existing = await db.get(`SELECT * FROM categories WHERE categoryID = ?`, id)
     if (!existing) {
         return res.status(404).json({ error: 'التصنيف غير موجود' })
     }
 
-    const count = db.prepare(`SELECT COUNT(*) AS cnt FROM books WHERE category = ?`).get(existing.name).cnt
-    if (count > 0) {
+    const countRow = await db.get(`SELECT COUNT(*) AS cnt FROM books WHERE category = ?`, existing.name)
+    if (Number(countRow?.cnt || 0) > 0) {
         return res.status(400).json({ error: 'لا يمكن حذف التصنيف لوجود كتب مرتبطة به' })
     }
 
-    db.prepare(`DELETE FROM categories WHERE categoryID = ?`).run(id)
+    await db.run(`DELETE FROM categories WHERE categoryID = ?`, id)
     return res.json({ deleted: true })
 })
 

@@ -47,41 +47,40 @@ function formatReservationRow(row) {
     }
 }
 
-router.get('/my/reservations', requireAuth, (req, res) => {
-    const rows = db
-        .prepare(
-            `SELECT r.*, b.title, b.author, b.cover_bg, b.cover_image
-             FROM reservations r
-             JOIN books b ON b.booksID = r.booksID
-             WHERE r.usersID = ?
-             ORDER BY r.reservationID DESC`
-        )
-        .all(req.user.usersID)
+router.get('/my/reservations', requireAuth, async (req, res) => {
+    const rows = await db.all(
+        `SELECT r.*, b.title, b.author, b.cover_bg, b.cover_image
+         FROM reservations r
+         JOIN books b ON b.booksID = r.booksID
+         WHERE r.usersID = ?
+         ORDER BY r.reservationID DESC`,
+        req.user.usersID
+    )
 
     return res.json({
         reservations: rows.map(formatReservationRow),
     })
 })
 
-router.post('/my/reservations', requireAuth, (req, res) => {
-    if (hasUserOverdue(req.user.usersID)) {
+router.post('/my/reservations', requireAuth, async (req, res) => {
+    if (await hasUserOverdue(req.user.usersID)) {
         return res.status(403).json({
             error: 'عضويتك موقوفة مؤقتاً لوجود كتاب متأخر — يرجى مراجعة مسؤول المكتبة لتسوية الغرامة أولاً',
         })
     }
 
     const bookId = Number(req.body?.bookId)
-    const book = db.prepare(`SELECT * FROM books WHERE booksID = ?`).get(bookId)
+    const book = await db.get(`SELECT * FROM books WHERE booksID = ?`, bookId)
     if (!book) {
         return res.status(404).json({ error: 'الكتاب غير موجود' })
     }
 
-    const existing = db
-        .prepare(
-            `SELECT reservationID FROM reservations
-             WHERE usersID = ? AND booksID = ? AND status IN ('ready', 'waiting')`
-        )
-        .get(req.user.usersID, bookId)
+    const existing = await db.get(
+        `SELECT reservationID FROM reservations
+         WHERE usersID = ? AND booksID = ? AND status IN ('ready', 'waiting')`,
+        req.user.usersID,
+        bookId
+    )
 
     if (existing) {
         return res.status(409).json({ error: 'لديك حجز قائم بالفعل لهذا الكتاب' })
@@ -93,29 +92,33 @@ router.post('/my/reservations', requireAuth, (req, res) => {
             ? 'نسختك محجوزة في مكتب الإعارة المركزي لمدة 48 ساعة قادمة.'
             : 'سيتم إشعارك فور توفر نسخة.'
 
-    const result = db
-        .prepare(
-            `INSERT INTO reservations (usersID, booksID, reserved_at, status, note)
-             VALUES (?, ?, ?, ?, ?)`
-        )
-        .run(req.user.usersID, bookId, todayISO(), status, note)
+    const result = await db.run(
+        `INSERT INTO reservations (usersID, booksID, reserved_at, status, note)
+         VALUES (?, ?, ?, ?, ?)`,
+        req.user.usersID,
+        bookId,
+        todayISO(),
+        status,
+        note
+    )
 
-    const row = db
-        .prepare(
-            `SELECT r.*, b.title, b.author, b.cover_bg, b.cover_image
-             FROM reservations r JOIN books b ON b.booksID = r.booksID
-             WHERE r.reservationID = ?`
-        )
-        .get(result.lastInsertRowid)
+    const row = await db.get(
+        `SELECT r.*, b.title, b.author, b.cover_bg, b.cover_image
+         FROM reservations r JOIN books b ON b.booksID = r.booksID
+         WHERE r.reservationID = ?`,
+        result.lastInsertRowid
+    )
 
     return res.status(201).json({ reservation: formatReservationRow(row) })
 })
 
-router.delete('/my/reservations/:id', requireAuth, (req, res) => {
+router.delete('/my/reservations/:id', requireAuth, async (req, res) => {
     const id = Number(req.params.id)
-    const result = db
-        .prepare(`DELETE FROM reservations WHERE reservationID = ? AND usersID = ?`)
-        .run(id, req.user.usersID)
+    const result = await db.run(
+        `DELETE FROM reservations WHERE reservationID = ? AND usersID = ?`,
+        id,
+        req.user.usersID
+    )
 
     if (result.changes === 0) {
         return res.status(404).json({ error: 'الحجز غير موجود' })
@@ -123,33 +126,35 @@ router.delete('/my/reservations/:id', requireAuth, (req, res) => {
     return res.json({ deleted: true })
 })
 
-router.post('/my/reservations/:id/pickup', requireAuth, (req, res) => {
-    if (hasUserOverdue(req.user.usersID)) {
+router.post('/my/reservations/:id/pickup', requireAuth, async (req, res) => {
+    if (await hasUserOverdue(req.user.usersID)) {
         return res.status(403).json({
             error: 'يرجى تسوية الغرامة لدى مسؤول المكتبة أولاً قبل استلام أي كتاب',
         })
     }
 
     const id = Number(req.params.id)
-    const resRow = db
-        .prepare(`SELECT * FROM reservations WHERE reservationID = ? AND usersID = ?`)
-        .get(id, req.user.usersID)
+    const resRow = await db.get(
+        `SELECT * FROM reservations WHERE reservationID = ? AND usersID = ?`,
+        id,
+        req.user.usersID
+    )
 
     if (!resRow) {
         return res.status(404).json({ error: 'الحجز غير موجود' })
     }
 
-    const book = db.prepare(`SELECT * FROM books WHERE booksID = ?`).get(resRow.booksID)
+    const book = await db.get(`SELECT * FROM books WHERE booksID = ?`, resRow.booksID)
     if (!book || book.available_copies <= 0) {
         return res.status(400).json({ error: 'لا توجد نسخة متاحة للاستلام حالياً' })
     }
 
-    const existingBorrow = db
-        .prepare(
-            `SELECT borrowID, status FROM borrowings
-             WHERE usersID = ? AND booksID = ? AND time_return_data IS NULL`
-        )
-        .get(req.user.usersID, book.booksID)
+    const existingBorrow = await db.get(
+        `SELECT borrowID, status FROM borrowings
+         WHERE usersID = ? AND booksID = ? AND time_return_data IS NULL`,
+        req.user.usersID,
+        book.booksID
+    )
     if (existingBorrow) {
         return res.status(409).json({
             error:
@@ -159,24 +164,27 @@ router.post('/my/reservations/:id/pickup', requireAuth, (req, res) => {
         })
     }
 
-    const settingRow = db
-        .prepare(`SELECT setting_value FROM library_settings WHERE setting_key = 'loan_duration'`)
-        .get()
+    const settingRow = await db.get(
+        `SELECT setting_value FROM library_settings WHERE setting_key = 'loan_duration'`
+    )
     const duration = Math.min(14, Math.max(1, Number(settingRow?.setting_value) || 14))
 
-    db.prepare(`DELETE FROM reservations WHERE reservationID = ?`).run(id)
+    await db.run(`DELETE FROM reservations WHERE reservationID = ?`, id)
 
-    const borrowResult = db
-        .prepare(
-            `INSERT INTO borrowings (usersID, booksID, time_rental_data, due_date, status, renewed)
-             VALUES (?, ?, ?, ?, 'قيد المراجعة', 0)`
-        )
-        .run(req.user.usersID, book.booksID, todayISO(), addDaysISO(duration))
+    const borrowResult = await db.run(
+        `INSERT INTO borrowings (usersID, booksID, time_rental_data, due_date, status, renewed)
+         VALUES (?, ?, ?, ?, 'قيد المراجعة', 0)`,
+        req.user.usersID,
+        book.booksID,
+        todayISO(),
+        addDaysISO(duration)
+    )
 
-    db.prepare(
+    await db.run(
         `INSERT INTO notifications (usersID, target_role, title, target_section, is_read)
-         VALUES (NULL, 'admin', ?, 'borrowing', 0)`
-    ).run(`طلب استلام حجز من ${req.user.users_name} لكتاب "${book.title}"`)
+         VALUES (NULL, 'admin', ?, 'borrowing', 0)`,
+        `طلب استلام حجز من ${req.user.users_name} لكتاب "${book.title}"`
+    )
 
     return res.json({
         pickedUp: true,

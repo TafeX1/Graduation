@@ -26,16 +26,16 @@ function formatAdminUser(row, index) {
     }
 }
 
-router.get('/', requireAuth, requireAdmin, (req, res) => {
-    const rows = db.prepare(`SELECT * FROM users ORDER BY usersID DESC`).all()
+router.get('/', requireAuth, requireAdmin, async (req, res) => {
+    const rows = await db.all(`SELECT * FROM users ORDER BY usersID DESC`)
     return res.json({
         users: rows.map((r, i) => formatAdminUser(r, i)),
     })
 })
 
-router.put('/:id', requireAuth, requireAdmin, (req, res) => {
+router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
     const id = Number(req.params.id)
-    const existing = db.prepare(`SELECT * FROM users WHERE usersID = ?`).get(id)
+    const existing = await db.get(`SELECT * FROM users WHERE usersID = ?`, id)
     if (!existing) {
         return res.status(404).json({ error: 'المستخدم غير موجود' })
     }
@@ -51,20 +51,29 @@ router.put('/:id', requireAuth, requireAdmin, (req, res) => {
         return res.status(400).json({ error: 'الاسم والبريد الإلكتروني مطلوبان' })
     }
 
-    const emailConflict = db
-        .prepare(`SELECT usersID FROM users WHERE LOWER(email) = LOWER(?) AND usersID != ?`)
-        .get(email, id)
+    const emailConflict = await db.get(
+        `SELECT usersID FROM users WHERE LOWER(email) = LOWER(?) AND usersID != ?`,
+        email,
+        id
+    )
     if (emailConflict) {
         return res.status(409).json({ error: 'البريد الإلكتروني مستخدم في حساب آخر بالفعل' })
     }
 
-    db.prepare(
+    await db.run(
         `UPDATE users
          SET first_name = ?, last_name = ?, users_name = ?, email = ?, phone = ?, age = ?
-         WHERE usersID = ?`
-    ).run(firstName, lastName, fullName, email, phone, age, id)
+         WHERE usersID = ?`,
+        firstName,
+        lastName,
+        fullName,
+        email,
+        phone,
+        age,
+        id
+    )
 
-    const updated = db.prepare(`SELECT * FROM users WHERE usersID = ?`).get(id)
+    const updated = await db.get(`SELECT * FROM users WHERE usersID = ?`, id)
     return res.json({ user: formatAdminUser(updated, 0) })
 })
 
@@ -72,13 +81,13 @@ router.patch('/:id/role', requireAuth, requireAdmin, (_req, res) => {
     return res.status(403).json({ error: 'النظام يدعم مسؤولاً رئيسياً واحداً فقط ولا يمكن تعيين مسؤولين آخرين' })
 })
 
-router.delete('/:id', requireAuth, requireAdmin, (req, res) => {
+router.delete('/:id', requireAuth, requireAdmin, async (req, res) => {
     const id = Number(req.params.id)
     if (id === req.user.usersID) {
         return res.status(400).json({ error: 'لا يمكنك حذف حسابك الحالي' })
     }
 
-    const result = db.prepare(`DELETE FROM users WHERE usersID = ?`).run(id)
+    const result = await db.run(`DELETE FROM users WHERE usersID = ?`, id)
     if (result.changes === 0) {
         return res.status(404).json({ error: 'المستخدم غير موجود' })
     }

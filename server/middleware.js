@@ -1,7 +1,7 @@
 import { db } from './db.js'
 import { verifyToken } from './authUtils.js'
 
-export function requireAuth(req, res, next) {
+export async function requireAuth(req, res, next) {
     const authHeader = req.headers.authorization || ''
     const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : ''
 
@@ -14,19 +14,22 @@ export function requireAuth(req, res, next) {
         return res.status(401).json({ error: 'انتهت صلاحية الجلسة، يرجى تسجيل الدخول مجدداً' })
     }
 
-    const user = db
-        .prepare(
+    try {
+        const user = await db.get(
             `SELECT usersID, users_name, first_name, last_name, email, phone, age, role, reg_date
-             FROM users WHERE usersID = ?`
+             FROM users WHERE usersID = ?`,
+            payload.usersID
         )
-        .get(payload.usersID)
 
-    if (!user) {
-        return res.status(401).json({ error: 'الحساب غير موجود' })
+        if (!user) {
+            return res.status(401).json({ error: 'الحساب غير موجود' })
+        }
+
+        req.user = user
+        next()
+    } catch (err) {
+        next(err)
     }
-
-    req.user = user
-    next()
 }
 
 export function requireAdmin(req, res, next) {

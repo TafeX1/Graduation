@@ -12,6 +12,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@libsql/client": "^0.18.0",
     "@tailwindcss/vite": "^4.3.5",
     "bootstrap": "^5.3.9",
     "cors": "^2.8.6",

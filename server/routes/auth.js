@@ -42,15 +42,16 @@ router.post('/login', async (req, res) => {
     }
 
     const normalizedPhone = identifier.replace(/\s+/g, '')
-    const user = db
-        .prepare(
-            `SELECT * FROM users
-             WHERE LOWER(email) = LOWER(?)
-                OR LOWER(users_name) = LOWER(?)
-                OR REPLACE(phone, ' ', '') = ?
-             LIMIT 1`
-        )
-        .get(identifier, identifier, normalizedPhone)
+    const user = await db.get(
+        `SELECT * FROM users
+         WHERE LOWER(email) = LOWER(?)
+            OR LOWER(users_name) = LOWER(?)
+            OR REPLACE(phone, ' ', '') = ?
+         LIMIT 1`,
+        identifier,
+        identifier,
+        normalizedPhone
+    )
 
     if (!user || !verifyPassword(password, user.password_hash)) {
         return res.status(401).json({ error: 'بيانات الدخول غير صحيحة' })
@@ -59,12 +60,16 @@ router.post('/login', async (req, res) => {
     const code = generateOtpCode()
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString()
 
-    db.prepare(`UPDATE otp_codes SET used = 1 WHERE LOWER(email) = LOWER(?) AND purpose = 'login'`).run(
+    await db.run(
+        `UPDATE otp_codes SET used = 1 WHERE LOWER(email) = LOWER(?) AND purpose = 'login'`,
         user.email
     )
-    db.prepare(
-        `INSERT INTO otp_codes (email, code, purpose, expires_at) VALUES (?, ?, 'login', ?)`
-    ).run(user.email, code, expiresAt)
+    await db.run(
+        `INSERT INTO otp_codes (email, code, purpose, expires_at) VALUES (?, ?, 'login', ?)`,
+        user.email,
+        code,
+        expiresAt
+    )
 
     const isPhoneLogin = /^[+\d][\d\s-]{6,}$/.test(identifier)
     const delivery = await sendOtpNotification({
@@ -92,7 +97,7 @@ router.post('/login', async (req, res) => {
     })
 })
 
-router.post('/verify-otp', (req, res) => {
+router.post('/verify-otp', async (req, res) => {
     const email = String(req.body?.email || '').trim()
     const code = String(req.body?.code || '').trim()
 
@@ -100,13 +105,12 @@ router.post('/verify-otp', (req, res) => {
         return res.status(400).json({ error: 'يرجى إدخال رمز التحقق المكون من 6 أرقام' })
     }
 
-    const otpRow = db
-        .prepare(
-            `SELECT * FROM otp_codes
-             WHERE LOWER(email) = LOWER(?) AND purpose = 'login' AND used = 0
-             ORDER BY otpID DESC LIMIT 1`
-        )
-        .get(email)
+    const otpRow = await db.get(
+        `SELECT * FROM otp_codes
+         WHERE LOWER(email) = LOWER(?) AND purpose = 'login' AND used = 0
+         ORDER BY otpID DESC LIMIT 1`,
+        email
+    )
 
     if (!otpRow || otpRow.code !== code) {
         return res.status(400).json({ error: 'رمز التحقق غير صحيح' })
@@ -116,9 +120,9 @@ router.post('/verify-otp', (req, res) => {
         return res.status(400).json({ error: 'انتهت صلاحية رمز التحقق، يرجى إعادة الإرسال' })
     }
 
-    db.prepare(`UPDATE otp_codes SET used = 1 WHERE otpID = ?`).run(otpRow.otpID)
+    await db.run(`UPDATE otp_codes SET used = 1 WHERE otpID = ?`, otpRow.otpID)
 
-    const user = db.prepare(`SELECT * FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1`).get(email)
+    const user = await db.get(`SELECT * FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1`, email)
     if (!user) {
         return res.status(404).json({ error: 'الحساب غير موجود' })
     }
@@ -144,13 +148,13 @@ router.post('/resend-otp', async (req, res) => {
         return res.status(400).json({ error: 'البريد الإلكتروني مطلوب' })
     }
 
-    const latestOtp = db
-        .prepare(
-            `SELECT created_at FROM otp_codes
-             WHERE LOWER(email) = LOWER(?) AND purpose = ? AND used = 0
-             ORDER BY otpID DESC LIMIT 1`
-        )
-        .get(email, purpose)
+    const latestOtp = await db.get(
+        `SELECT created_at FROM otp_codes
+         WHERE LOWER(email) = LOWER(?) AND purpose = ? AND used = 0
+         ORDER BY otpID DESC LIMIT 1`,
+        email,
+        purpose
+    )
 
     if (latestOtp?.created_at) {
         const createdMs = new Date(`${latestOtp.created_at}Z`).getTime()
@@ -164,11 +168,13 @@ router.post('/resend-otp', async (req, res) => {
     const code = generateOtpCode()
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString()
 
-    db.prepare(`UPDATE otp_codes SET used = 1 WHERE LOWER(email) = LOWER(?) AND purpose = ?`).run(
+    await db.run(
+        `UPDATE otp_codes SET used = 1 WHERE LOWER(email) = LOWER(?) AND purpose = ?`,
         email,
         purpose
     )
-    db.prepare(`INSERT INTO otp_codes (email, code, purpose, expires_at) VALUES (?, ?, ?, ?)`).run(
+    await db.run(
+        `INSERT INTO otp_codes (email, code, purpose, expires_at) VALUES (?, ?, ?, ?)`,
         email,
         code,
         purpose,
@@ -213,7 +219,7 @@ router.post('/register', async (req, res) => {
         return res.status(400).json({ error: 'يجب ألا تقل كلمة المرور عن 8 أحرف' })
     }
 
-    const existing = db.prepare(`SELECT usersID FROM users WHERE LOWER(email) = LOWER(?)`).get(email)
+    const existing = await db.get(`SELECT usersID FROM users WHERE LOWER(email) = LOWER(?)`, email)
     if (existing) {
         return res.status(409).json({ error: 'هذا البريد الإلكتروني مسجل بالفعل' })
     }
@@ -222,31 +228,43 @@ router.post('/register', async (req, res) => {
     const passwordHash = hashPassword(password)
     const regDate = formatArabicRegDate()
 
-    const result = db
-        .prepare(
-            `INSERT INTO users (users_name, first_name, last_name, email, password_hash, phone, age, role, reg_date)
-             VALUES (?, ?, ?, ?, ?, ?, ?, 'user', ?)`
-        )
-        .run(fullName, firstName, lastName, email, passwordHash, phone, Number.isNaN(age) ? 20 : age, regDate)
+    const result = await db.run(
+        `INSERT INTO users (users_name, first_name, last_name, email, password_hash, phone, age, role, reg_date)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 'user', ?)`,
+        fullName,
+        firstName,
+        lastName,
+        email,
+        passwordHash,
+        phone,
+        Number.isNaN(age) ? 20 : age,
+        regDate
+    )
 
     const userId = result.lastInsertRowid
 
-    db.prepare(
+    await db.run(
         `INSERT INTO notifications (usersID, target_role, title, target_section, is_read)
-         VALUES (?, 'user', ?, 'home', 0)`
-    ).run(userId, `مرحباً بك في دار الكتب يا ${firstName}`)
+         VALUES (?, 'user', ?, 'home', 0)`,
+        userId,
+        `مرحباً بك في دار الكتب يا ${firstName}`
+    )
 
-    db.prepare(
+    await db.run(
         `INSERT INTO notifications (usersID, target_role, title, target_section, is_read)
-         VALUES (NULL, 'admin', ?, 'users', 0)`
-    ).run(`تم تسجيل مستخدم جديد: ${fullName}`)
+         VALUES (NULL, 'admin', ?, 'users', 0)`,
+        `تم تسجيل مستخدم جديد: ${fullName}`
+    )
 
     const code = generateOtpCode()
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString()
 
-    db.prepare(
-        `INSERT INTO otp_codes (email, code, purpose, expires_at) VALUES (?, ?, 'register', ?)`
-    ).run(email, code, expiresAt)
+    await db.run(
+        `INSERT INTO otp_codes (email, code, purpose, expires_at) VALUES (?, ?, 'register', ?)`,
+        email,
+        code,
+        expiresAt
+    )
 
     const delivery = await sendOtpNotification({
         email,
@@ -257,7 +275,7 @@ router.post('/register', async (req, res) => {
     })
 
     if (!delivery.delivered) {
-        db.prepare(`DELETE FROM users WHERE usersID = ?`).run(userId)
+        await db.run(`DELETE FROM users WHERE usersID = ?`, userId)
         return res.status(503).json({
             error: 'تعذر إرسال رمز التحقق حالياً، تأكد من اتصالك بالإنترنت وحاول مرة أخرى',
         })
@@ -274,7 +292,7 @@ router.post('/register', async (req, res) => {
     })
 })
 
-router.post('/register-verify', (req, res) => {
+router.post('/register-verify', async (req, res) => {
     const email = String(req.body?.email || '').trim().toLowerCase()
     const code = String(req.body?.code || '').trim()
 
@@ -282,13 +300,12 @@ router.post('/register-verify', (req, res) => {
         return res.status(400).json({ error: 'يرجى إدخال رمز التحقق المكون من 6 أرقام' })
     }
 
-    const otpRow = db
-        .prepare(
-            `SELECT * FROM otp_codes
-             WHERE LOWER(email) = LOWER(?) AND purpose = 'register' AND used = 0
-             ORDER BY otpID DESC LIMIT 1`
-        )
-        .get(email)
+    const otpRow = await db.get(
+        `SELECT * FROM otp_codes
+         WHERE LOWER(email) = LOWER(?) AND purpose = 'register' AND used = 0
+         ORDER BY otpID DESC LIMIT 1`,
+        email
+    )
 
     if (!otpRow || otpRow.code !== code) {
         return res.status(400).json({ error: 'رمز التحقق غير صحيح' })
@@ -298,7 +315,7 @@ router.post('/register-verify', (req, res) => {
         return res.status(400).json({ error: 'انتهت صلاحية رمز التحقق، يرجى إعادة الإرسال' })
     }
 
-    db.prepare(`UPDATE otp_codes SET used = 1 WHERE otpID = ?`).run(otpRow.otpID)
+    await db.run(`UPDATE otp_codes SET used = 1 WHERE otpID = ?`, otpRow.otpID)
 
     return res.json({
         verified: true,
@@ -314,21 +331,20 @@ router.post('/forgot-password', async (req, res) => {
         return res.status(400).json({ error: 'يرجى إدخال البريد الإلكتروني أو اسم المستخدم' })
     }
 
-    const user = db
-        .prepare(
-            `SELECT usersID, email FROM users WHERE LOWER(email) = LOWER(?) OR LOWER(users_name) = LOWER(?) LIMIT 1`
-        )
-        .get(identifier, identifier)
+    const user = await db.get(
+        `SELECT usersID, email FROM users WHERE LOWER(email) = LOWER(?) OR LOWER(users_name) = LOWER(?) LIMIT 1`,
+        identifier,
+        identifier
+    )
 
     if (!user) {
         return res.status(404).json({ error: 'لم يتم العثور على حساب مطابق لهذه البيانات' })
     }
 
-    const latestOtp = db
-        .prepare(
-            `SELECT created_at FROM otp_codes WHERE LOWER(email) = LOWER(?) AND purpose = 'reset' AND used = 0 ORDER BY otpID DESC LIMIT 1`
-        )
-        .get(user.email)
+    const latestOtp = await db.get(
+        `SELECT created_at FROM otp_codes WHERE LOWER(email) = LOWER(?) AND purpose = 'reset' AND used = 0 ORDER BY otpID DESC LIMIT 1`,
+        user.email
+    )
 
     if (req.body?.isResend && latestOtp?.created_at) {
         const createdMs = new Date(`${latestOtp.created_at}Z`).getTime()
@@ -342,11 +358,13 @@ router.post('/forgot-password', async (req, res) => {
     const code = generateOtpCode()
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString()
 
-    db.prepare(`UPDATE otp_codes SET used = 1 WHERE LOWER(email) = LOWER(?) AND purpose = 'reset' AND used = 0`).run(
+    await db.run(
+        `UPDATE otp_codes SET used = 1 WHERE LOWER(email) = LOWER(?) AND purpose = 'reset' AND used = 0`,
         user.email
     )
 
-    db.prepare(`INSERT INTO otp_codes (email, code, purpose, expires_at) VALUES (?, ?, 'reset', ?)`).run(
+    await db.run(
+        `INSERT INTO otp_codes (email, code, purpose, expires_at) VALUES (?, ?, 'reset', ?)`,
         user.email,
         code,
         expiresAt
@@ -371,7 +389,7 @@ router.post('/forgot-password', async (req, res) => {
     })
 })
 
-router.post('/reset-password', (req, res) => {
+router.post('/reset-password', async (req, res) => {
     const email = String(req.body?.email || '').trim().toLowerCase()
     const code = String(req.body?.code || '').trim()
     const newPassword = String(req.body?.newPassword || '')
@@ -393,13 +411,12 @@ router.post('/reset-password', (req, res) => {
         })
     }
 
-    const otpRow = db
-        .prepare(
-            `SELECT otpID, code, expires_at FROM otp_codes
-             WHERE LOWER(email) = LOWER(?) AND purpose = 'reset' AND used = 0
-             ORDER BY otpID DESC LIMIT 1`
-        )
-        .get(email)
+    const otpRow = await db.get(
+        `SELECT otpID, code, expires_at FROM otp_codes
+         WHERE LOWER(email) = LOWER(?) AND purpose = 'reset' AND used = 0
+         ORDER BY otpID DESC LIMIT 1`,
+        email
+    )
 
     if (!otpRow || otpRow.code !== code) {
         return res.status(400).json({ error: 'رمز التحقق غير صحيح' })
@@ -410,8 +427,8 @@ router.post('/reset-password', (req, res) => {
     }
 
     const nextHash = hashPassword(newPassword)
-    db.prepare(`UPDATE otp_codes SET used = 1 WHERE otpID = ?`).run(otpRow.otpID)
-    db.prepare(`UPDATE users SET password_hash = ? WHERE LOWER(email) = LOWER(?)`).run(nextHash, email)
+    await db.run(`UPDATE otp_codes SET used = 1 WHERE otpID = ?`, otpRow.otpID)
+    await db.run(`UPDATE users SET password_hash = ? WHERE LOWER(email) = LOWER(?)`, nextHash, email)
 
     return res.json({
         email,
@@ -420,7 +437,7 @@ router.post('/reset-password', (req, res) => {
     })
 })
 
-router.post('/change-password', requireAuth, (req, res) => {
+router.post('/change-password', requireAuth, async (req, res) => {
     const currentPassword = String(req.body?.current || '')
     const nextPassword = String(req.body?.next || '')
 
@@ -428,13 +445,13 @@ router.post('/change-password', requireAuth, (req, res) => {
         return res.status(400).json({ error: 'يرجى إدخال كلمة المرور الحالية والجديدة (6 أحرف على الأقل)' })
     }
 
-    const row = db.prepare(`SELECT password_hash FROM users WHERE usersID = ?`).get(req.user.usersID)
+    const row = await db.get(`SELECT password_hash FROM users WHERE usersID = ?`, req.user.usersID)
     if (!row || !verifyPassword(currentPassword, row.password_hash)) {
         return res.status(400).json({ error: 'كلمة المرور الحالية غير صحيحة' })
     }
 
     const nextHash = hashPassword(nextPassword)
-    db.prepare(`UPDATE users SET password_hash = ? WHERE usersID = ?`).run(nextHash, req.user.usersID)
+    await db.run(`UPDATE users SET password_hash = ? WHERE usersID = ?`, nextHash, req.user.usersID)
 
     return res.json({ message: 'تم تغيير كلمة المرور بنجاح' })
 })
