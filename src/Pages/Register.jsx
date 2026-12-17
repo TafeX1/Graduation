@@ -39,6 +39,7 @@ export default function Register() {
     const [otpError, setOtpError] = useState('')
     const [otpVerified, setOtpVerified] = useState(false)
     const [secondsLeft, setSecondsLeft] = useState(75)
+    const [legalModalTab, setLegalModalTab] = useState(null) // 'terms' | 'privacy' | null
     const otpRefs = useRef([])
 
     useEffect(() => {
@@ -392,7 +393,32 @@ export default function Register() {
                                     onChange={(e) => handleFieldChange('agreed', e.target.checked)}
                                     className="w-4 h-4 rounded border-slate-300 accent-[#1a3f3a] cursor-pointer"
                                 />
-                                <span>أوافق على الشروط والأحكام و سياسة الخصوصية</span>
+                                <span>
+                                    أوافق على{' '}
+                                    <button
+                                        type="button"
+                                        onClick={(e) => {
+                                            e.preventDefault()
+                                            e.stopPropagation()
+                                            setLegalModalTab('terms')
+                                        }}
+                                        className="text-[#1a3f3a] font-semibold underline hover:text-[#14332f] cursor-pointer"
+                                    >
+                                        الشروط والأحكام
+                                    </button>
+                                    {' '}و{' '}
+                                    <button
+                                        type="button"
+                                        onClick={(e) => {
+                                            e.preventDefault()
+                                            e.stopPropagation()
+                                            setLegalModalTab('privacy')
+                                        }}
+                                        className="text-[#1a3f3a] font-semibold underline hover:text-[#14332f] cursor-pointer"
+                                    >
+                                        سياسة الخصوصية
+                                    </button>
+                                </span>
                             </label>
                             {errors.agreed && (
                                 <p className="text-xs text-red-500 mt-1">{errors.agreed}</p>
@@ -680,6 +706,137 @@ export default function Register() {
                             >
                                 <span>تغيير البريد الإلكتروني</span>
                                 <ArrowRight className="w-3.5 h-3.5" />
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+            {/* Modal 4: Terms & Privacy Policy */}
+            {legalModalTab && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4"
+                    onClick={() => setLegalModalTab(null)}
+                >
+                    <div
+                        className="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[85vh]"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-[#f6f9f8]">
+                            <div className="flex items-center gap-2">
+                                <ShieldCheck className="w-5 h-5 text-[#1a3f3a]" />
+                                <h3 className="text-base font-bold text-[#1a3f3a]">
+                                    {legalModalTab === 'terms' ? 'الشروط والأحكام' : 'سياسة الخصوصية'}
+                                </h3>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setLegalModalTab(null)}
+                                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 cursor-pointer transition"
+                            >
+                                <X className="w-5 h-5" />
+                            </button>
+                        </div>
+
+                        <div className="flex gap-2 px-6 pt-3 border-b border-slate-100">
+                            <button
+                                type="button"
+                                onClick={() => setLegalModalTab('terms')}
+                                className={`pb-2.5 px-3 text-xs font-semibold border-b-2 transition cursor-pointer ${
+                                    legalModalTab === 'terms'
+                                        ? 'border-[#1a3f3a] text-[#1a3f3a]'
+                                        : 'border-transparent text-slate-500 hover:text-slate-700'
+                                }`}
+                            >
+                                الشروط والأحكام
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setLegalModalTab('privacy')}
+                                className={`pb-2.5 px-3 text-xs font-semibold border-b-2 transition cursor-pointer ${
+                                    legalModalTab === 'privacy'
+                                        ? 'border-[#1a3f3a] text-[#1a3f3a]'
+                                        : 'border-transparent text-slate-500 hover:text-slate-700'
+                                }`}
+                            >
+                                سياسة الخصوصية
+                            </button>
+                        </div>
+
+                        <div className="p-6 overflow-y-auto text-xs sm:text-sm text-slate-600 leading-relaxed space-y-4">
+                            {legalModalTab === 'terms' ? (
+                                <>
+                                    <div>
+                                        <h4 className="font-bold text-[#1a3f3a] mb-1">1. أهلية الحساب ومسؤولية المستفيد</h4>
+                                        <p>
+                                            يلتزم المستفيد بإدخال بيانات صحيحة ومحدّثة عند إنشاء الحساب، والحفاظ على سرية كلمة المرور ورموز التحقق (OTP)، وعدم مشاركة الحساب مع أي شخص آخر.
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <h4 className="font-bold text-[#1a3f3a] mb-1">2. ضوابط الاستعارة والحجز</h4>
+                                        <p>
+                                            تخضع طلبات حجز واستعارة الكتب لمراجعة وموافقة مسؤول المكتبة وتوفر النسخ. مدة الاستعارة الافتراضية هي 14 يوماً، ويتم تجديدها أو تسوية الإرجاع حضورياً داخل المكتبة وفق اللوائح المعتمدة.
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <h4 className="font-bold text-[#1a3f3a] mb-1">3. المحافظة على المقتنيات والغرامات</h4>
+                                        <p>
+                                            يجب الحفاظ على الكتب والمصادر دون كتابة أو تمزيق أو إتلاف. في حال التأخر عن موعد الإرجاع أو فقدان الكتاب، تُطبّق الغرامات والقيود المعتمدة وتُسوّى مباشرة مع إدارة المكتبة.
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <h4 className="font-bold text-[#1a3f3a] mb-1">4. الاستخدام المصرّح به</h4>
+                                        <p>
+                                            يُخصص النظام للأغراض الأكاديمية والبحثية فقط، ويُحظر أي محاولة لاختراق المنظومة أو تعطيل خدماتها أو استخدام أدوات جمع بيانات آلية.
+                                        </p>
+                                    </div>
+                                </>
+                            ) : (
+                                <>
+                                    <div>
+                                        <h4 className="font-bold text-[#1a3f3a] mb-1">1. البيانات التي يتم جمعها</h4>
+                                        <p>
+                                            تجمع المكتبة الحد الأدنى من البيانات اللازمة لتشغيل الحساب وتقديم الخدمة، وتشمل: الاسم الكامل، البريد الإلكتروني، رقم الهاتف، العمر، وسجلات الاستعارة والحجوزات.
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <h4 className="font-bold text-[#1a3f3a] mb-1">2. الغرض من استخدام البيانات</h4>
+                                        <p>
+                                            تُستخدم بياناتك حصراً للتحقق من الهوية وإرسال رموز الأمان (OTP)، وإدارة طلبات الإعارة والحجز، وإرسال التنبيهات الخاصة بمواعيد الإرجاع أو حالة الطلبات.
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <h4 className="font-bold text-[#1a3f3a] mb-1">3. سرية السجلات وعدم المشاركة</h4>
+                                        <p>
+                                            تخضع سجلات القراءة والاستعارة للسرية التامة، ولا يتم بيعها أو مشاركتها مع أي أطراف ثالثة لأغراض تجارية، ويقتصر الاطلاع عليها على مسؤولي المكتبة المخوّلين أو الجهات الرسمية عند الضرورة القانونية.
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <h4 className="font-bold text-[#1a3f3a] mb-1">4. حماية البيانات وأمن الحساب</h4>
+                                        <p>
+                                            يتم تخزين كلمات المرور بشكل مشفّر وتأمين عمليات الدخول برموز تحقق، مع الالتزام بحماية بيانات المستفيدين وفق المعايير الأكاديمية لحماية البيانات.
+                                        </p>
+                                    </div>
+                                </>
+                            )}
+                        </div>
+
+                        <div className="px-6 py-3.5 border-t border-slate-100 bg-slate-50 flex items-center justify-end gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setLegalModalTab(null)}
+                                className="px-4 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200/70 cursor-pointer transition"
+                            >
+                                إغلاق
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    handleFieldChange('agreed', true)
+                                    setLegalModalTab(null)
+                                }}
+                                className="px-4 py-2 rounded-lg text-xs font-medium bg-[#1a3f3a] hover:bg-[#14332f] text-white cursor-pointer transition"
+                            >
+                                أوافق على الشروط
                             </button>
                         </div>
                     </div>
