@@ -304,7 +304,7 @@ router.post('/register-verify', (req, res) => {
     })
 })
 
-router.post('/forgot-password', (req, res) => {
+router.post('/forgot-password', async (req, res) => {
     const identifier = String(req.body?.identifier || '').trim()
     if (!identifier) {
         return res.status(400).json({ error: 'يرجى إدخال البريد الإلكتروني أو اسم المستخدم' })
@@ -320,9 +320,99 @@ router.post('/forgot-password', (req, res) => {
         return res.status(404).json({ error: 'لم يتم العثور على حساب مطابق لهذه البيانات' })
     }
 
+    const latestOtp = db
+        .prepare(
+            `SELECT created_at FROM otp_codes WHERE LOWER(email) = LOWER(?) AND purpose = 'reset' ORDER BY id DESC LIMIT 1`
+        )
+        .get(user.email)
+
+    if (req.body?.isResend && latestOtp?.created_at) {
+        const elapsedMs = Date.now() - new Date(latestOtp.created_at).getTime()
+        if (elapsedMs < 60 * 1000) {
+            return res.status(429).json({
+                error: 'يرجى الانتظار حتى انتهاء العداد قبل إعادة إرسال الرمز',
+            })
+        }
+    }
+
+    const code = generateOtpCode()
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString()
+
+    db.prepare(`UPDATE otp_codes SET used = 1 WHERE LOWER(email) = LOWER(?) AND purpose = 'reset' AND used = 0`).run(
+        user.email
+    )
+
+    db.prepare(`INSERT INTO otp_codes (email, code, purpose, expires_at) VALUES (?, ?, 'reset', ?)`).run(
+        user.email,
+        code,
+        expiresAt
+    )
+
+    const delivery = await sendOtpNotification({
+        email: user.email,
+        code,
+        preferredChannel: 'email',
+        purpose: 'reset',
+    })
+
+    if (!delivery.delivered) {
+        return res.status(503).json({
+            error: 'تعذر إرسال رمز التحقق حالياً، تأكد من اتصالك بالإنترنت وحاول مرة أخرى',
+        })
+    }
+
     return res.json({
         email: user.email,
+        message: 'تم إرسال رمز التحقق إلى بريدك الإلكتروني',
+    })
+})
+
+router.post('/reset-password', (req, res) => {
+    const email = String(req.body?.email || '').trim().toLowerCase()
+    const code = String(req.body?.code || '').trim()
+    const newPassword = String(req.body?.newPassword || '')
+
+    if (!email || !code || !newPassword) {
+        return res.status(400).json({ error: 'يرجى إدخال رمز التحقق وكلمة المرور الجديدة' })
+    }
+
+    const hasValidPassword =
+        newPassword.length >= 8 &&
+        /[a-z]/.test(newPassword) &&
+        /[A-Z]/.test(newPassword) &&
+        /\d/.test(newPassword) &&
+        /[^A-Za-z0-9]/.test(newPassword)
+
+    if (!hasValidPassword) {
+        return res.status(400).json({
+            error: 'كلمة المرور يجب أن تحتوي على 8 أحرف على الأقل، حرف كبير وصغير، رقم، ورمز خاص',
+        })
+    }
+
+    const otpRow = db
+        .prepare(
+            `SELECT id, code, expires_at FROM otp_codes
+             WHERE LOWER(email) = LOWER(?) AND purpose = 'reset' AND used = 0
+             ORDER BY id DESC LIMIT 1`
+        )
+        .get(email)
+
+    if (!otpRow || otpRow.code !== code) {
+        return res.status(400).json({ error: 'رمز التحقق غير صحيح' })
+    }
+
+    if (new Date(otpRow.expires_at).getTime() < Date.now()) {
+        return res.status(400).json({ error: 'انتهت صلاحية رمز التحقق، يرجى طلب رمز جديد' })
+    }
+
+    const nextHash = hashPassword(newPassword)
+    db.prepare(`UPDATE otp_codes SET used = 1 WHERE id = ?`).run(otpRow.id)
+    db.prepare(`UPDATE users SET password_hash = ? WHERE LOWER(email) = LOWER(?)`).run(nextHash, email)
+
+    return res.json({
+        email,
         updatedAt: new Date().toISOString(),
+        message: 'تم تغيير كلمة المرور بنجاح',
     })
 })
 

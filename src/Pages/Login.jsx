@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import libraryBG from '../assets/Library.jpeg'
-import { Landmark, Languages, BookOpen, User, Lock, Eye, EyeOff, HelpCircle, ArrowLeft, UserPlus, Info, X, Mail, Send } from 'lucide-react'
+import { Landmark, Languages, BookOpen, User, Lock, Eye, EyeOff, HelpCircle, ArrowLeft, UserPlus, Info, X, Mail, Send, Clock, ShieldCheck } from 'lucide-react'
 import { MdOutlineLocalLibrary, MdLockReset } from "react-icons/md";
 import OtpModal from '../Components/OtpModal'
 import { apiRequest } from '../utils/api'
@@ -14,9 +14,34 @@ export default function Login() {
     const [loginErrors, setLoginErrors] = useState({ username: '', password: '' })
     const [isLoggingIn, setIsLoggingIn] = useState(false)
     const [showForgotModal, setShowForgotModal] = useState(false)
+    const [forgotStep, setForgotStep] = useState('email') // 'email' | 'reset'
     const [forgotInput, setForgotInput] = useState('')
+    const [forgotEmail, setForgotEmail] = useState('')
+    const [forgotOtp, setForgotOtp] = useState('')
+    const [forgotNewPassword, setForgotNewPassword] = useState('')
+    const [forgotConfirmPassword, setForgotConfirmPassword] = useState('')
+    const [showForgotPassword, setShowForgotPassword] = useState(false)
+    const [forgotLoading, setForgotLoading] = useState(false)
+    const [forgotSecondsLeft, setForgotSecondsLeft] = useState(75)
     const [forgotError, setForgotError] = useState('')
     const [showOtpModal, setShowOtpModal] = useState(false)
+
+    useEffect(() => {
+        if (!showForgotModal || forgotStep !== 'reset') return
+        const interval = setInterval(() => {
+            setForgotSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0))
+        }, 1000)
+        return () => clearInterval(interval)
+    }, [showForgotModal, forgotStep])
+
+    const closeForgotModal = () => {
+        setShowForgotModal(false)
+        setForgotStep('email')
+        setForgotError('')
+        setForgotOtp('')
+        setForgotNewPassword('')
+        setForgotConfirmPassword('')
+    }
     const [otpData, setOtpData] = useState({
         email: '',
         phone: '',
@@ -65,18 +90,69 @@ export default function Login() {
             return
         }
         try {
+            setForgotLoading(true)
             const data = await apiRequest('/api/auth/forgot-password', {
                 method: 'POST',
                 body: JSON.stringify({ identifier: forgotInput.trim() }),
             })
             setForgotError('')
+            setForgotEmail(data.email)
+            setForgotOtp('')
+            setForgotSecondsLeft(75)
+            setForgotStep('reset')
+        } catch (err) {
+            setForgotError(err.message)
+        } finally {
+            setForgotLoading(false)
+        }
+    }
+
+    const handleResendForgotOtp = async () => {
+        if (forgotSecondsLeft > 0 || !forgotEmail) return
+        try {
+            setForgotLoading(true)
+            await apiRequest('/api/auth/forgot-password', {
+                method: 'POST',
+                body: JSON.stringify({ identifier: forgotEmail, isResend: true }),
+            })
+            setForgotError('')
+            setForgotSecondsLeft(75)
+        } catch (err) {
+            setForgotError(err.message)
+        } finally {
+            setForgotLoading(false)
+        }
+    }
+
+    const handleResetPasswordSubmit = async (e) => {
+        e.preventDefault()
+        if (!forgotOtp.trim() || forgotOtp.trim().length !== 6) {
+            setForgotError('يرجى إدخال رمز التحقق المكون من 6 أرقام')
+            return
+        }
+        if (forgotNewPassword !== forgotConfirmPassword) {
+            setForgotError('كلمة المرور وتأكيدها غير متطابقين')
+            return
+        }
+        try {
+            setForgotLoading(true)
+            const data = await apiRequest('/api/auth/reset-password', {
+                method: 'POST',
+                body: JSON.stringify({
+                    email: forgotEmail,
+                    code: forgotOtp.trim(),
+                    newPassword: forgotNewPassword,
+                }),
+            })
+            closeForgotModal()
             setForgotInput('')
-            setShowForgotModal(false)
             navigate('/password-changed', {
                 state: { email: data.email, updatedAt: data.updatedAt },
             })
         } catch (err) {
             setForgotError(err.message)
+        } finally {
+            setForgotLoading(false)
         }
     }
     return (
@@ -249,11 +325,11 @@ export default function Login() {
                     >
                         <div
                             onClick={(e) => e.stopPropagation()}
-                            className="relative w-full max-w-md bg-white rounded-2xl shadow-xl p-6 sm:p-8 space-y-5"
+                            className="relative w-full max-w-md bg-white rounded-2xl shadow-xl p-6 sm:p-8 space-y-5 max-h-[90vh] overflow-y-auto"
                         >
                             <button
                                 type="button"
-                                onClick={() => setShowForgotModal(false)}
+                                onClick={closeForgotModal}
                                 className="absolute top-5 left-5 text-slate-400 hover:text-slate-600 cursor-pointer"
                             >
                                 <X className="w-4 h-4" />
@@ -261,54 +337,162 @@ export default function Login() {
 
                             <div className="text-center space-y-2">
                                 <div className="w-12 h-12 rounded-xl bg-[#e6f1ee] text-[#1a3f3a] flex items-center justify-center mx-auto">
-                                    <MdLockReset className="w-6 h-6" />
+                                    {forgotStep === 'email' ? (
+                                        <MdLockReset className="w-6 h-6" />
+                                    ) : (
+                                        <ShieldCheck className="w-6 h-6" />
+                                    )}
                                 </div>
-                                <h3 className="text-lg font-bold text-slate-900">استعادة كلمة المرور</h3>
+                                <h3 className="text-lg font-bold text-slate-900">
+                                    {forgotStep === 'email' ? 'استعادة كلمة المرور' : 'تعيين كلمة مرور جديدة'}
+                                </h3>
                                 <p className="text-xs text-slate-500 leading-relaxed">
-                                    أدخل بريدك الإلكتروني الأكاديمي أو اسم المستخدم المسجل وسنرسل لك تعليمات إعادة تعيين كلمة المرور.
+                                    {forgotStep === 'email'
+                                        ? 'أدخل بريدك الإلكتروني الأكاديمي أو اسم المستخدم المسجل وسنرسل لك رمز التحقق على Gmail.'
+                                        : `أدخل رمز التحقق المرسل إلى ${forgotEmail} ثم اكتب كلمة المرور الجديدة.`}
                                 </p>
                             </div>
 
-                            <form onSubmit={handleForgotSubmit} className="space-y-4">
-                                <div>
-                                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                                        البريد الإلكتروني أو اسم المستخدم
-                                    </label>
-                                    <div className="relative">
-                                        <Mail className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
+                            {forgotStep === 'email' ? (
+                                <form onSubmit={handleForgotSubmit} className="space-y-4">
+                                    <div>
+                                        <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                                            البريد الإلكتروني أو اسم المستخدم
+                                        </label>
+                                        <div className="relative">
+                                            <Mail className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
+                                            <input
+                                                type="text"
+                                                dir="ltr"
+                                                value={forgotInput}
+                                                onChange={(e) => {
+                                                    setForgotInput(e.target.value)
+                                                    if (forgotError) setForgotError('')
+                                                }}
+                                                placeholder="example@gmail.com"
+                                                className={`w-full pr-10 pl-3 py-2.5 rounded-lg border text-sm text-left focus:outline-none ${
+                                                    forgotError
+                                                        ? 'border-red-400 focus:border-red-500'
+                                                        : 'border-slate-200 focus:border-[#1a3f3a]'
+                                                }`}
+                                            />
+                                        </div>
+                                        {forgotError && (
+                                            <p className="text-xs text-red-500 mt-1">{forgotError}</p>
+                                        )}
+                                    </div>
+
+                                    <button
+                                        type="submit"
+                                        disabled={forgotLoading}
+                                        className="w-full py-2.5 rounded-lg bg-[#1a3f3a] hover:bg-[#14332f] disabled:opacity-60 text-white text-sm font-medium flex items-center justify-center gap-2 cursor-pointer transition"
+                                    >
+                                        <span>{forgotLoading ? 'جاري الإرسال...' : 'إرسال رمز التحقق'}</span>
+                                        <Send className="w-4 h-4" />
+                                    </button>
+                                </form>
+                            ) : (
+                                <form onSubmit={handleResetPasswordSubmit} className="space-y-4">
+                                    <div>
+                                        <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                                            رمز التحقق (6 أرقام)
+                                        </label>
                                         <input
                                             type="text"
                                             dir="ltr"
-                                            value={forgotInput}
+                                            maxLength={6}
+                                            inputMode="numeric"
+                                            value={forgotOtp}
                                             onChange={(e) => {
-                                                setForgotInput(e.target.value)
+                                                setForgotOtp(e.target.value.replace(/\D/g, ''))
                                                 if (forgotError) setForgotError('')
                                             }}
-                                            placeholder="example@library.edu.sa"
-                                            className={`w-full pr-10 pl-3 py-2.5 rounded-lg border text-sm text-left focus:outline-none ${
-                                                forgotError
-                                                    ? 'border-red-400 focus:border-red-500'
-                                                    : 'border-slate-200 focus:border-[#1a3f3a]'
-                                            }`}
+                                            placeholder="000000"
+                                            className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:border-[#1a3f3a] text-center tracking-[0.4em] font-bold text-base focus:outline-none"
                                         />
                                     </div>
-                                    {forgotError && (
-                                        <p className="text-xs text-red-500 mt-1">{forgotError}</p>
-                                    )}
-                                </div>
 
-                                <button
-                                    type="submit"
-                                    className="w-full py-2.5 rounded-lg bg-[#1a3f3a] hover:bg-[#14332f] text-white text-sm font-medium flex items-center justify-center gap-2 cursor-pointer transition"
-                                >
-                                    <span>إرسال رابط الاستعادة</span>
-                                    <Send className="w-4 h-4" />
-                                </button>
-                            </form>
+                                    <div>
+                                        <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                                            كلمة المرور الجديدة
+                                        </label>
+                                        <div className="relative">
+                                            <Lock className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
+                                            <input
+                                                type={showForgotPassword ? 'text' : 'password'}
+                                                dir="ltr"
+                                                value={forgotNewPassword}
+                                                onChange={(e) => {
+                                                    setForgotNewPassword(e.target.value)
+                                                    if (forgotError) setForgotError('')
+                                                }}
+                                                placeholder="••••••••"
+                                                className="w-full pr-10 pl-10 py-2.5 rounded-lg border border-slate-200 focus:border-[#1a3f3a] text-sm text-left focus:outline-none"
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowForgotPassword((p) => !p)}
+                                                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                                            >
+                                                {showForgotPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                            </button>
+                                        </div>
+                                        <p className="text-[11px] text-slate-400 mt-1">
+                                            8 أحرف على الأقل، حرف كبير وصغير، رقم، ورمز خاص
+                                        </p>
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                                            تأكيد كلمة المرور الجديدة
+                                        </label>
+                                        <input
+                                            type={showForgotPassword ? 'text' : 'password'}
+                                            dir="ltr"
+                                            value={forgotConfirmPassword}
+                                            onChange={(e) => {
+                                                setForgotConfirmPassword(e.target.value)
+                                                if (forgotError) setForgotError('')
+                                            }}
+                                            placeholder="••••••••"
+                                            className="w-full px-3 py-2.5 rounded-lg border border-slate-200 focus:border-[#1a3f3a] text-sm text-left focus:outline-none"
+                                        />
+                                    </div>
+
+                                    {forgotError && (
+                                        <p className="text-xs text-red-500">{forgotError}</p>
+                                    )}
+
+                                    <button
+                                        type="submit"
+                                        disabled={forgotLoading}
+                                        className="w-full py-2.5 rounded-lg bg-[#1a3f3a] hover:bg-[#14332f] disabled:opacity-60 text-white text-sm font-medium cursor-pointer transition"
+                                    >
+                                        {forgotLoading ? 'جاري التحديث...' : 'تأكيد وتغيير كلمة المرور'}
+                                    </button>
+
+                                    <div className="flex items-center justify-center gap-2 text-xs text-slate-500">
+                                        <button
+                                            type="button"
+                                            disabled={forgotSecondsLeft > 0 || forgotLoading}
+                                            onClick={handleResendForgotOtp}
+                                            className="text-[#1a3f3a] font-medium hover:underline cursor-pointer disabled:opacity-45 disabled:no-underline disabled:cursor-not-allowed"
+                                        >
+                                            إعادة إرسال الرمز
+                                        </button>
+                                        <span>•</span>
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-slate-200 text-slate-600 font-mono">
+                                            <Clock className="w-3 h-3" />
+                                            {String(Math.floor(forgotSecondsLeft / 60)).padStart(2, '0')}:
+                                            {String(forgotSecondsLeft % 60).padStart(2, '0')}
+                                        </span>
+                                    </div>
+                                </form>
+                            )}
 
                             <button
                                 type="button"
-                                onClick={() => setShowForgotModal(false)}
+                                onClick={closeForgotModal}
                                 className="w-full text-center text-xs text-slate-500 hover:text-[#1a3f3a] cursor-pointer"
                             >
                                 العودة لتسجيل الدخول

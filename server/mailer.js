@@ -26,7 +26,9 @@ async function sendGmailOtp(toEmail, code, purpose) {
     const subject =
         purpose === 'register'
             ? 'Maktaba - Account Verification Code'
-            : 'Maktaba - Login Verification Code'
+            : purpose === 'reset'
+              ? 'Maktaba - Password Reset Code'
+              : 'Maktaba - Login Verification Code'
 
     const senderName = (process.env.MAIL_FROM_NAME || 'Maktaba').trim()
 
