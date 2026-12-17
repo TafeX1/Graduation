@@ -501,20 +501,20 @@ export default function Dashboard() {
                                 </span>
                             </button>
 
-                            {/* بطاقة 2: الاستحقاق القادم */}
+                            {/* بطاقة 2: الكتب المتاحة بالمكتبة */}
                             <button
                                 type="button"
-                                onClick={() => setActiveSection('borrows')}
+                                onClick={() => setActiveSection('explore')}
                                 className="bg-white border border-[#E3E9E5] rounded-xl p-6 shadow-[0_1px_2px_rgba(35,75,74,0.05)] flex items-center justify-between gap-4 hover:shadow-md transition-shadow text-right cursor-pointer"
                             >
                                 <div className="flex items-center gap-4 min-w-0">
-                                    <div className="w-12 h-12 rounded-xl bg-[#FBF1DC] text-[#8A5A12] flex items-center justify-center shrink-0">
-                                        <Clock className="w-6 h-6" />
+                                    <div className="w-12 h-12 rounded-xl bg-[#E3F2EA] text-[#1F6B4A] flex items-center justify-center shrink-0">
+                                        <CheckCircle2 className="w-6 h-6" />
                                     </div>
                                     <div className="min-w-0">
-                                        <p className="text-[14px] text-[#687773]">أقرب موعد إرجاع</p>
-                                        <p className="text-[18px] font-semibold text-[#263431] truncate">
-                                            العمارة الإسلامية — غداً
+                                        <p className="text-[14px] text-[#687773]">الكتب المتاحة بالمكتبة</p>
+                                        <p className="text-[20px] font-semibold text-[#263431] truncate">
+                                            {books.filter((b) => b.status !== 'قائمة الانتظار' && b.copies > 0).length} كتاب
                                         </p>
                                     </div>
                                 </div>
