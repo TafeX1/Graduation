@@ -268,7 +268,10 @@ export default function Dashboard() {
                     <div className="flex items-center gap-6 lg:gap-8">
                         <button
                             type="button"
-                            onClick={() => setActiveSection('home')}
+                            onClick={() => {
+                                setSelectedBook(null)
+                                setActiveSection('home')
+                            }}
                             className="flex items-center gap-2 cursor-pointer"
                         >
                             <div className="w-9 h-9 rounded-lg bg-[#234B4A] text-white flex items-center justify-center shrink-0">
@@ -286,7 +289,10 @@ export default function Dashboard() {
                                     <button
                                         key={item.id}
                                         type="button"
-                                        onClick={() => setActiveSection(item.id)}
+                                        onClick={() => {
+                                            setSelectedBook(null)
+                                            setActiveSection(item.id)
+                                        }}
                                         className={`px-3 py-2 rounded-[10px] text-[14px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
                                             isActive
                                                 ? 'bg-[#DCEAE5] text-[#263431]'
@@ -347,7 +353,10 @@ export default function Dashboard() {
 
                         <button
                             type="button"
-                            onClick={() => setActiveSection('account')}
+                            onClick={() => {
+                                setSelectedBook(null)
+                                setActiveSection('account')
+                            }}
                             className="h-11 px-3 rounded-[10px] border border-[#E3E9E5] bg-white hover:bg-[#F5F7F5] flex items-center gap-2 cursor-pointer transition-colors"
                         >
                             <span className="w-7 h-7 rounded-full bg-[#DCEAE5] text-[#263431] text-xs font-medium flex items-center justify-center">
@@ -402,7 +411,7 @@ export default function Dashboard() {
             )}
 
             {/* 1. القارئ — الرئيسية */}
-            {activeSection === 'home' && (
+            {!selectedBook && activeSection === 'home' && (
                 <main className="flex-1 flex flex-col gap-12 pb-16">
                     {/* Hero بصورة المكتبة و Overlay */}
                     <section className="relative w-full min-h-[348px] bg-[#234B4A] px-4 sm:px-10 overflow-hidden flex items-center">
@@ -672,7 +681,7 @@ export default function Dashboard() {
             )}
 
             {/* 2. القارئ — استكشاف الكتب */}
-            {activeSection === 'explore' && (
+            {!selectedBook && activeSection === 'explore' && (
                 <main className="flex-1 max-w-[1200px] w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
                     {/* شريط البحث والترتيب */}
                     <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
@@ -822,7 +831,7 @@ export default function Dashboard() {
             )}
 
             {/* 3. القارئ — استعاراتي */}
-            {activeSection === 'borrows' && (
+            {!selectedBook && activeSection === 'borrows' && (
                 <main className="flex-1 max-w-[1200px] w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div>
@@ -1024,7 +1033,7 @@ export default function Dashboard() {
             )}
 
             {/* 4. القارئ — حجوزاتي */}
-            {activeSection === 'reservations' && (
+            {!selectedBook && activeSection === 'reservations' && (
                 <main className="flex-1 max-w-[1200px] w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div>
@@ -1140,7 +1149,7 @@ export default function Dashboard() {
             )}
 
             {/* 5. القارئ — حسابي */}
-            {activeSection === 'account' && (
+            {!selectedBook && activeSection === 'account' && (
                 <main className="flex-1 max-w-[1200px] w-full mx-auto px-4 sm:px-6 py-8">
                     <div className="max-w-xl mx-auto bg-white border border-[#E3E9E5] rounded-2xl p-6 sm:p-8 shadow-sm space-y-6">
                         <div className="flex items-center gap-4 pb-4 border-b border-[#E3E9E5]">
@@ -1185,14 +1194,17 @@ export default function Dashboard() {
                 </main>
             )}
 
-            {/* نافذة تفاصيل الكتاب عند الضغط على أي كتاب */}
-            <BookDetailModal
-                book={selectedBook}
-                hasOverdue={hasOverdue}
-                onClose={() => setSelectedBook(null)}
-                onBorrow={handleBorrowFromModal}
-                onReserve={handleReserveFromModal}
-            />
+            {/* صفحة تفاصيل الكتاب عند الضغط على أي كتاب */}
+            {selectedBook && (
+                <BookDetailModal
+                    book={selectedBook}
+                    hasOverdue={hasOverdue}
+                    onClose={() => setSelectedBook(null)}
+                    onBorrow={handleBorrowFromModal}
+                    onReserve={handleReserveFromModal}
+                    onShare={() => triggerToast('تم نسخ رابط الكتاب')}
+                />
+            )}
         </div>
     )
 }

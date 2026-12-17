@@ -1,147 +1,312 @@
-import { AlertCircle, Bookmark, BookOpen, Calendar, CheckCircle2, FileText, Globe, Layers, X } from 'lucide-react'
+import { useState } from 'react'
+import {
+    AlertCircle,
+    ArrowRight,
+    Bookmark,
+    BookOpen,
+    CheckCircle2,
+    Share2,
+} from 'lucide-react'
 
-export default function BookDetailModal({ book, hasOverdue = false, onClose, onBorrow, onReserve }) {
+export default function BookDetailModal({
+    book,
+    hasOverdue = false,
+    onClose,
+    onBorrow,
+    onReserve,
+    onShare,
+}) {
+    const [activeTab, setActiveTab] = useState('overview')
+
     if (!book) return null
 
     const isAvailable = book.status !== 'قائمة الانتظار' && book.copies > 0
+    const isbnValue =
+        book.isbn || `978-977-01-${String(book.id || 2201).padStart(4, '0')}-5`
+
+    const handleShareClick = () => {
+        if (navigator.clipboard?.writeText) {
+            navigator.clipboard.writeText(window.location.href).catch(() => {})
+        }
+        onShare?.(book)
+    }
 
     return (
-        <div
-            onClick={onClose}
-            className="fixed inset-0 z-50 bg-[#234B4A]/40 backdrop-blur-sm flex items-center justify-center p-4"
+        <main
+            dir="rtl"
+            className="flex-1 max-w-[1200px] w-full mx-auto px-4 sm:px-6 pt-8 pb-24 flex flex-col gap-8"
         >
-            <div
-                dir="rtl"
-                onClick={(e) => e.stopPropagation()}
-                className="relative w-full max-w-2xl bg-white rounded-2xl border border-[#E3E9E5] shadow-2xl overflow-y-auto max-h-[90vh]"
+            {/* رابط العودة */}
+            <button
+                type="button"
+                onClick={onClose}
+                className="inline-flex items-center gap-2 self-start text-[14px] font-medium text-[#263431] hover:text-[#234B4A] cursor-pointer transition-colors"
             >
-                <button
-                    type="button"
-                    onClick={onClose}
-                    className="absolute top-4 left-4 w-9 h-9 rounded-lg bg-[#F5F7F5] hover:bg-[#DCEAE5] text-[#263431] flex items-center justify-center cursor-pointer transition-colors"
-                >
-                    <X className="w-4 h-4" />
-                </button>
+                <ArrowRight className="w-[18px] h-[18px]" />
+                <span>العودة إلى استكشاف الكتب</span>
+            </button>
 
-                <div className="p-6 sm:p-8 flex flex-col sm:flex-row gap-6">
-                    {/* غلاف الكتاب */}
+            {/* القسم الأول: بطاقة تفاصيل الكتاب */}
+            <section className="w-full bg-white border border-[#E3E9E5] rounded-xl shadow-[0_1px_2px_rgba(35,75,74,0.05)] p-6 sm:p-8 flex flex-col md:flex-row gap-8 items-start">
+                {/* غلاف الكتاب */}
+                <div className="w-full md:w-[248px] h-[340px] md:h-[371px] bg-[#F5F7F5] border border-[#E3E9E5] rounded-xl shadow-[0_1px_2px_rgba(35,75,74,0.05)] overflow-hidden flex items-center justify-center shrink-0">
                     {book.coverImage ? (
                         <img
                             src={book.coverImage}
                             alt={book.title}
-                            className="w-36 sm:w-44 h-56 sm:h-64 rounded-xl object-cover shrink-0 mx-auto sm:mx-0 shadow-md border border-[#E3E9E5]"
+                            className="w-full h-full object-cover"
                         />
                     ) : (
                         <div
-                            className={`w-36 sm:w-44 h-56 sm:h-64 rounded-xl ${book.coverBg} text-white p-4 flex flex-col justify-between shrink-0 mx-auto sm:mx-0 shadow-md`}
+                            className={`w-full h-full ${book.coverBg || 'bg-[#234B4A]'} text-white p-6 flex flex-col justify-between`}
                         >
-                            <span className="text-[10px] bg-white/15 px-2 py-0.5 rounded self-start">
+                            <span className="text-[11px] bg-white/15 px-2.5 py-1 rounded-md self-start">
                                 {book.category}
                             </span>
-                            <h3 className="text-sm font-bold text-center leading-relaxed">{book.title}</h3>
-                            <span className="text-[11px] text-white/75 text-center border-t border-white/15 pt-2">
+                            <h3 className="text-lg font-bold text-center leading-relaxed">
+                                {book.title}
+                            </h3>
+                            <span className="text-xs text-white/80 text-center border-t border-white/15 pt-3">
                                 {book.author}
                             </span>
                         </div>
                     )}
+                </div>
 
-                    {/* تفاصيل الكتاب */}
-                    <div className="flex-1 flex flex-col justify-between space-y-4">
-                        <div className="space-y-3">
-                            <div className="flex flex-wrap items-center gap-2">
-                                {book.status === 'متاح' && (
-                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-[#E3F2EA] text-[#1F6B4A] text-xs font-medium">
-                                        <CheckCircle2 className="w-3.5 h-3.5" />
-                                        متاح للاستعارة ({book.copies} نسخ)
-                                    </span>
-                                )}
-                                {book.status === 'نسخ محدودة' && (
-                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-[#FBF1DC] text-[#8A5A12] text-xs font-medium">
-                                        نسخ محدودة ({book.copies} متبقية)
-                                    </span>
-                                )}
-                                {book.status === 'قائمة الانتظار' && (
-                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-[#DCEAE5] text-[#234B4A] text-xs font-medium">
-                                        قائمة الانتظار (مستعار حالياً)
-                                    </span>
-                                )}
-                            </div>
-
-                            <div>
-                                <h2 className="text-xl sm:text-2xl font-bold text-[#263431]">
-                                    {book.title}
-                                </h2>
-                                <p className="text-sm text-[#687773] mt-0.5">{book.author}</p>
-                            </div>
-
-                            <p className="text-sm text-[#414848] leading-relaxed">{book.description}</p>
-
-                            <div className="grid grid-cols-3 gap-2 pt-2">
-                                <div className="bg-[#F5F7F5] rounded-xl p-2.5 text-center">
-                                    <Layers className="w-4 h-4 text-[#234B4A] mx-auto mb-1" />
-                                    <p className="text-[11px] text-[#687773]">التصنيف</p>
-                                    <p className="text-xs font-semibold text-[#263431]">{book.category}</p>
-                                </div>
-                                <div className="bg-[#F5F7F5] rounded-xl p-2.5 text-center">
-                                    <Globe className="w-4 h-4 text-[#234B4A] mx-auto mb-1" />
-                                    <p className="text-[11px] text-[#687773]">اللغة</p>
-                                    <p className="text-xs font-semibold text-[#263431]">{book.language}</p>
-                                </div>
-                                <div className="bg-[#F5F7F5] rounded-xl p-2.5 text-center">
-                                    <FileText className="w-4 h-4 text-[#234B4A] mx-auto mb-1" />
-                                    <p className="text-[11px] text-[#687773]">الصفحات</p>
-                                    <p className="text-xs font-semibold text-[#263431]">{book.pages} ص</p>
-                                </div>
-                            </div>
+                {/* المعلومات والإجراءات */}
+                <div className="flex-1 min-w-0 w-full flex flex-col gap-6">
+                    {/* الشارات والعنوان والمؤلف */}
+                    <div className="flex flex-col gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                            {book.status === 'متاح' && (
+                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#E3F2EA] text-[#1F6B4A] text-[12px] font-medium">
+                                    <span>متاح للاستعارة</span>
+                                    <CheckCircle2 className="w-[15px] h-[15px]" />
+                                </span>
+                            )}
+                            {book.status === 'نسخ محدودة' && (
+                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#FBF1DC] text-[#8A5A12] text-[12px] font-medium">
+                                    <span>نسخ محدودة</span>
+                                </span>
+                            )}
+                            {book.status === 'قائمة الانتظار' && (
+                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#DCEAE5] text-[#234B4A] text-[12px] font-medium">
+                                    <span>قائمة الانتظار</span>
+                                </span>
+                            )}
+                            <span className="inline-flex items-center px-3 py-1 rounded-lg bg-[#DCEAE5] text-[#263431] text-[12px] font-medium">
+                                {book.category}
+                            </span>
                         </div>
 
-                        {hasOverdue && (
-                            <div className="p-3 rounded-xl bg-[#F9E6E4] border border-[#A33A3A]/30 text-[#A33A3A] text-xs flex items-start gap-2">
-                                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                                <span>
-                                    حسابك موقوف مؤقتاً لوجود كتاب متأخر — يرجى مراجعة مسؤول المكتبة لتسوية الغرامة أولاً.
-                                </span>
-                            </div>
+                        <h1 className="text-[24px] sm:text-[28px] leading-[42px] font-semibold text-[#263431]">
+                            {book.title}
+                        </h1>
+                        <p className="text-[16px] leading-[26px] font-medium text-[#687773]">
+                            {book.author}
+                        </p>
+                    </div>
+
+                    {/* صندوق التنبيه / حالة الاستعارة */}
+                    {hasOverdue ? (
+                        <div className="p-4 rounded-xl bg-[#F9E6E4] border border-[#A33A3A]/30 text-[#A33A3A] text-[14px] flex items-start gap-2.5">
+                            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+                            <span>
+                                عضويتك موقوفة مؤقتاً لوجود كتاب متأخر — يرجى مراجعة مسؤول المكتبة لتسوية الغرامة أولاً.
+                            </span>
+                        </div>
+                    ) : (
+                        <div className="p-4 rounded-xl bg-[#DCEAE5]/60 border border-[#356B64]/25 flex flex-col gap-1">
+                            <p className="text-[14px] font-medium text-[#263431]">
+                                {isAvailable
+                                    ? 'متاح لطلب الاستعارة — مدة الإعارة الافتراضية 14 يوماً'
+                                    : 'جميع النسخ مستعارة حالياً — يمكنك الانضمام لقائمة الانتظار'}
+                            </p>
+                            <p className="text-[14px] text-[#263431]">
+                                {isAvailable
+                                    ? 'تُراجع طلبات الاستعارة من قِبل مسؤول المكتبة، أو يمكنك حجز نسخة للاستلام المباشر.'
+                                    : 'سيتم إشعارك فور توفر نسخة جديدة من هذا الكتاب في المكتبة.'}
+                            </p>
+                        </div>
+                    )}
+
+                    {/* أزرار الإجراءات */}
+                    <div className="flex flex-wrap items-center gap-3">
+                        <button
+                            type="button"
+                            onClick={handleShareClick}
+                            title="مشاركة الكتاب"
+                            className="w-12 h-12 rounded-[10px] border border-[#E3E9E5] bg-white hover:bg-[#F5F7F5] text-[#263431] flex items-center justify-center cursor-pointer transition-colors"
+                        >
+                            <Share2 className="w-5 h-5" />
+                        </button>
+
+                        {isAvailable && (
+                            <button
+                                type="button"
+                                disabled={hasOverdue}
+                                onClick={() => onReserve(book)}
+                                className="h-12 px-4 rounded-[10px] border border-[#E3E9E5] bg-white hover:bg-[#F5F7F5] disabled:opacity-50 text-[#263431] text-[14px] font-medium inline-flex items-center gap-2 cursor-pointer disabled:cursor-not-allowed transition-colors"
+                            >
+                                <span>حجز للاستلام</span>
+                                <Bookmark className="w-5 h-5" />
+                            </button>
                         )}
 
-                        <div className="flex flex-wrap items-center gap-3 pt-3 border-t border-[#E3E9E5]">
-                            {isAvailable ? (
-                                <button
-                                    type="button"
-                                    disabled={hasOverdue}
-                                    onClick={() => onBorrow(book)}
-                                    className="flex-1 min-w-[140px] py-2.5 px-4 rounded-[10px] bg-[#234B4A] hover:bg-[#1B3B3A] disabled:opacity-50 text-white text-sm font-medium flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed transition-colors"
-                                >
-                                    <BookOpen className="w-4 h-4" />
-                                    <span>طلب استعارة الكتاب</span>
-                                </button>
-                            ) : (
-                                <button
-                                    type="button"
-                                    disabled={hasOverdue}
-                                    onClick={() => onReserve(book)}
-                                    className="flex-1 min-w-[140px] py-2.5 px-4 rounded-[10px] bg-[#234B4A] hover:bg-[#1B3B3A] disabled:opacity-50 text-white text-sm font-medium flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed transition-colors"
-                                >
-                                    <Bookmark className="w-4 h-4" />
-                                    <span>حجز في قائمة الانتظار</span>
-                                </button>
-                            )}
+                        {isAvailable ? (
+                            <button
+                                type="button"
+                                disabled={hasOverdue}
+                                onClick={() => onBorrow(book)}
+                                className="h-12 px-6 rounded-[10px] bg-[#234B4A] hover:bg-[#1B3B3A] disabled:opacity-50 text-white text-[14px] font-medium inline-flex items-center gap-2 cursor-pointer disabled:cursor-not-allowed transition-colors"
+                            >
+                                <span>طلب استعارة</span>
+                                <BookOpen className="w-5 h-5" />
+                            </button>
+                        ) : (
+                            <button
+                                type="button"
+                                disabled={hasOverdue}
+                                onClick={() => onReserve(book)}
+                                className="h-12 px-6 rounded-[10px] bg-[#234B4A] hover:bg-[#1B3B3A] disabled:opacity-50 text-white text-[14px] font-medium inline-flex items-center gap-2 cursor-pointer disabled:cursor-not-allowed transition-colors"
+                            >
+                                <span>حجز في قائمة الانتظار</span>
+                                <Bookmark className="w-5 h-5" />
+                            </button>
+                        )}
+                    </div>
 
-                            {isAvailable && (
-                                <button
-                                    type="button"
-                                    disabled={hasOverdue}
-                                    onClick={() => onReserve(book)}
-                                    className="py-2.5 px-4 rounded-[10px] border border-[#E3E9E5] bg-white hover:bg-[#F5F7F5] disabled:opacity-50 text-[#263431] text-sm font-medium flex items-center gap-2 cursor-pointer disabled:cursor-not-allowed transition-colors"
-                                >
-                                    <Calendar className="w-4 h-4 text-[#356B64]" />
-                                    <span>حجز للاستلام</span>
-                                </button>
-                            )}
+                    {/* البيانات الوصفية الأربعة */}
+                    <div className="pt-4 border-t border-[#E3E9E5] grid grid-cols-2 sm:grid-cols-4 gap-4">
+                        <div className="flex flex-col gap-0.5">
+                            <span className="text-[12px] text-[#687773]">التصنيف</span>
+                            <span className="text-[14px] font-medium text-[#263431]">
+                                {book.category}
+                            </span>
+                        </div>
+                        <div className="flex flex-col gap-0.5">
+                            <span className="text-[12px] text-[#687773]">اللغة</span>
+                            <span className="text-[14px] font-medium text-[#263431]">
+                                {book.language || 'العربية'}
+                            </span>
+                        </div>
+                        <div className="flex flex-col gap-0.5">
+                            <span className="text-[12px] text-[#687773]">النسخ المتاحة</span>
+                            <span className="text-[14px] font-medium text-[#263431]">
+                                {book.copies ?? 0} نسخ
+                            </span>
+                        </div>
+                        <div className="flex flex-col gap-0.5">
+                            <span className="text-[12px] text-[#687773]">الرقم المعياري</span>
+                            <span
+                                dir="ltr"
+                                className="text-[14px] font-medium text-[#263431] text-right"
+                            >
+                                {isbnValue}
+                            </span>
                         </div>
                     </div>
                 </div>
-            </div>
-        </div>
+            </section>
+
+            {/* القسم الثاني: التبويبات الوصفية */}
+            <section className="w-full bg-white border border-[#E3E9E5] rounded-xl shadow-[0_1px_2px_rgba(35,75,74,0.05)] p-6 flex flex-col gap-4">
+                <div
+                    role="tablist"
+                    className="flex flex-wrap items-center gap-2 pb-3 border-b border-[#E3E9E5]"
+                >
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === 'overview'}
+                        onClick={() => setActiveTab('overview')}
+                        className={`px-4 py-2 rounded-[10px] text-[14px] font-medium transition-colors cursor-pointer ${
+                            activeTab === 'overview'
+                                ? 'bg-[#DCEAE5] text-[#263431]'
+                                : 'text-[#687773] hover:text-[#263431] hover:bg-[#F5F7F5]'
+                        }`}
+                    >
+                        نبذة عن الكتاب
+                    </button>
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === 'publishing'}
+                        onClick={() => setActiveTab('publishing')}
+                        className={`px-4 py-2 rounded-[10px] text-[14px] font-medium transition-colors cursor-pointer ${
+                            activeTab === 'publishing'
+                                ? 'bg-[#DCEAE5] text-[#263431]'
+                                : 'text-[#687773] hover:text-[#263431] hover:bg-[#F5F7F5]'
+                        }`}
+                    >
+                        تفاصيل النشر
+                    </button>
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === 'copies'}
+                        onClick={() => setActiveTab('copies')}
+                        className={`px-4 py-2 rounded-[10px] text-[14px] font-medium transition-colors cursor-pointer ${
+                            activeTab === 'copies'
+                                ? 'bg-[#DCEAE5] text-[#263431]'
+                                : 'text-[#687773] hover:text-[#263431] hover:bg-[#F5F7F5]'
+                        }`}
+                    >
+                        حالة النسخ
+                    </button>
+                </div>
+
+                {activeTab === 'overview' && (
+                    <div className="max-w-[680px]">
+                        <p className="text-[15px] leading-[27px] text-[#263431]">
+                            {book.description ||
+                                'مرجع أكاديمي معتمد ضمن مقتنيات المكتبة المركزية، متاح للباحثين والطلاب للاطلاع والاستعارة وفق لوائح المكتبة.'}
+                        </p>
+                    </div>
+                )}
+
+                {activeTab === 'publishing' && (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-[14px]">
+                        <div className="p-3 rounded-lg bg-[#F5F7F5]">
+                            <span className="text-[12px] text-[#687773] block">المؤلف</span>
+                            <span className="font-medium text-[#263431]">{book.author}</span>
+                        </div>
+                        <div className="p-3 rounded-lg bg-[#F5F7F5]">
+                            <span className="text-[12px] text-[#687773] block">عدد الصفحات</span>
+                            <span className="font-medium text-[#263431]">
+                                {book.pages ? `${book.pages} صفحة` : 'غير محدد'}
+                            </span>
+                        </div>
+                        <div className="p-3 rounded-lg bg-[#F5F7F5]">
+                            <span className="text-[12px] text-[#687773] block">الرقم المعياري (ISBN)</span>
+                            <span dir="ltr" className="font-medium text-[#263431] inline-block">
+                                {isbnValue}
+                            </span>
+                        </div>
+                    </div>
+                )}
+
+                {activeTab === 'copies' && (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-[14px]">
+                        <div className="p-3 rounded-lg bg-[#F5F7F5]">
+                            <span className="text-[12px] text-[#687773] block">الحالة الحالية</span>
+                            <span className="font-medium text-[#263431]">{book.status}</span>
+                        </div>
+                        <div className="p-3 rounded-lg bg-[#F5F7F5]">
+                            <span className="text-[12px] text-[#687773] block">النسخ المتوفرة</span>
+                            <span className="font-medium text-[#263431]">
+                                {book.copies ?? 0} نسخ
+                            </span>
+                        </div>
+                        <div className="p-3 rounded-lg bg-[#F5F7F5]">
+                            <span className="text-[12px] text-[#687773] block">موقع الاستلام</span>
+                            <span className="font-medium text-[#263431]">
+                                المكتبة المركزية — قسم {book.category}
+                            </span>
+                        </div>
+                    </div>
+                )}
+            </section>
+        </main>
     )
 }
