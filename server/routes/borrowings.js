@@ -502,11 +502,24 @@ router.post('/admin/borrowings', requireAuth, requireAdmin, (req, res) => {
     if (!user || !book) {
         return res.status(400).json({ error: 'يرجى اختيار مستخدم وكتاب صحيحين' })
     }
+    if (dueDate < borrowDate) {
+        return res.status(400).json({ error: 'تاريخ الإرجاع المتوقع يجب أن يكون بعد تاريخ الإعارة' })
+    }
     if (hasUserOverdue(userId)) {
         return res.status(400).json({ error: 'هذا المستخدم لديه كتب متأخرة يجب تسوية غرامتها أولاً' })
     }
     if (book.available_copies <= 0) {
         return res.status(400).json({ error: 'لا توجد نسخ متاحة من هذا الكتاب حالياً' })
+    }
+
+    const existingBorrow = db
+        .prepare(
+            `SELECT borrowID FROM borrowings
+             WHERE usersID = ? AND booksID = ? AND time_return_data IS NULL`
+        )
+        .get(userId, bookId)
+    if (existingBorrow) {
+        return res.status(409).json({ error: 'هذا الكتاب مستعار أو قيد المراجعة لهذا المستخدم بالفعل' })
     }
 
     db.prepare(`UPDATE books SET available_copies = available_copies - 1 WHERE booksID = ?`).run(bookId)
@@ -517,6 +530,11 @@ router.post('/admin/borrowings', requireAuth, requireAdmin, (req, res) => {
              VALUES (?, ?, ?, ?, 'سارية', 0)`
         )
         .run(userId, bookId, borrowDate, dueDate)
+
+    db.prepare(
+        `INSERT INTO notifications (usersID, target_role, title, target_section, is_read)
+         VALUES (?, 'user', ?, 'borrows', 0)`
+    ).run(userId, `تم تسجيل إعارة كتاب "${book.title}" لحسابك حتى ${formatArabicDate(dueDate)}`)
 
     const row = db
         .prepare(

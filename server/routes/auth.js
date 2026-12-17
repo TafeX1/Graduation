@@ -103,7 +103,7 @@ router.post('/verify-otp', (req, res) => {
     const otpRow = db
         .prepare(
             `SELECT * FROM otp_codes
-             WHERE LOWER(email) = LOWER(?) AND used = 0
+             WHERE LOWER(email) = LOWER(?) AND purpose = 'login' AND used = 0
              ORDER BY otpID DESC LIMIT 1`
         )
         .get(email)
@@ -294,6 +294,10 @@ router.post('/register-verify', (req, res) => {
         return res.status(400).json({ error: 'رمز التحقق غير صحيح' })
     }
 
+    if (new Date(otpRow.expires_at).getTime() < Date.now()) {
+        return res.status(400).json({ error: 'انتهت صلاحية رمز التحقق، يرجى إعادة الإرسال' })
+    }
+
     db.prepare(`UPDATE otp_codes SET used = 1 WHERE otpID = ?`).run(otpRow.otpID)
 
     return res.json({
@@ -322,13 +326,13 @@ router.post('/forgot-password', async (req, res) => {
 
     const latestOtp = db
         .prepare(
-            `SELECT created_at FROM otp_codes WHERE LOWER(email) = LOWER(?) AND purpose = 'reset' ORDER BY id DESC LIMIT 1`
+            `SELECT created_at FROM otp_codes WHERE LOWER(email) = LOWER(?) AND purpose = 'reset' AND used = 0 ORDER BY otpID DESC LIMIT 1`
         )
         .get(user.email)
 
     if (req.body?.isResend && latestOtp?.created_at) {
-        const elapsedMs = Date.now() - new Date(latestOtp.created_at).getTime()
-        if (elapsedMs < 60 * 1000) {
+        const createdMs = new Date(`${latestOtp.created_at}Z`).getTime()
+        if (!Number.isNaN(createdMs) && Date.now() - createdMs < 60 * 1000) {
             return res.status(429).json({
                 error: 'يرجى الانتظار حتى انتهاء العداد قبل إعادة إرسال الرمز',
             })
@@ -391,9 +395,9 @@ router.post('/reset-password', (req, res) => {
 
     const otpRow = db
         .prepare(
-            `SELECT id, code, expires_at FROM otp_codes
+            `SELECT otpID, code, expires_at FROM otp_codes
              WHERE LOWER(email) = LOWER(?) AND purpose = 'reset' AND used = 0
-             ORDER BY id DESC LIMIT 1`
+             ORDER BY otpID DESC LIMIT 1`
         )
         .get(email)
 
@@ -406,7 +410,7 @@ router.post('/reset-password', (req, res) => {
     }
 
     const nextHash = hashPassword(newPassword)
-    db.prepare(`UPDATE otp_codes SET used = 1 WHERE id = ?`).run(otpRow.id)
+    db.prepare(`UPDATE otp_codes SET used = 1 WHERE otpID = ?`).run(otpRow.otpID)
     db.prepare(`UPDATE users SET password_hash = ? WHERE LOWER(email) = LOWER(?)`).run(nextHash, email)
 
     return res.json({

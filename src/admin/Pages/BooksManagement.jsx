@@ -49,6 +49,7 @@ export default function BooksManagement({ onNavigateHome }) {
         coverImage: '',
     })
     const [coverError, setCoverError] = useState('')
+    const [formError, setFormError] = useState('')
 
     const [detailBook, setDetailBook] = useState(null)
     const [deleteBookTarget, setDeleteBookTarget] = useState(null)
@@ -105,6 +106,7 @@ export default function BooksManagement({ onNavigateHome }) {
     const openAddBook = () => {
         setEditingBookId(null)
         setCoverError('')
+        setFormError('')
         setBookForm({
             title: '',
             author: '',
@@ -120,6 +122,7 @@ export default function BooksManagement({ onNavigateHome }) {
     const openEditBook = (book) => {
         setEditingBookId(book.id)
         setCoverError('')
+        setFormError('')
         setBookForm({
             title: book.title,
             author: book.author,
@@ -166,6 +169,7 @@ export default function BooksManagement({ onNavigateHome }) {
         }
 
         try {
+            setFormError('')
             if (editingBookId) {
                 await apiRequest(`/api/books/${editingBookId}`, {
                     method: 'PUT',
@@ -180,19 +184,21 @@ export default function BooksManagement({ onNavigateHome }) {
             }
             await refreshBooksAndCategories()
             setBookModalOpen(false)
-        } catch {
-            // keep modal open on failure
+        } catch (err) {
+            setFormError(err.message)
         }
     }
 
     const openAddCategory = () => {
         setEditingCategoryId(null)
+        setFormError('')
         setCategoryForm({ name: '', description: '' })
         setCategoryModalOpen(true)
     }
 
     const openEditCategory = (cat) => {
         setEditingCategoryId(cat.id)
+        setFormError('')
         setCategoryForm({ name: cat.name, description: cat.description })
         setCategoryModalOpen(true)
     }
@@ -207,6 +213,7 @@ export default function BooksManagement({ onNavigateHome }) {
         }
 
         try {
+            setFormError('')
             if (editingCategoryId) {
                 await apiRequest(`/api/books/categories/${editingCategoryId}`, {
                     method: 'PUT',
@@ -220,8 +227,8 @@ export default function BooksManagement({ onNavigateHome }) {
             }
             await refreshBooksAndCategories()
             setCategoryModalOpen(false)
-        } catch {
-            // keep modal open
+        } catch (err) {
+            setFormError(err.message)
         }
     }
 
@@ -823,6 +830,12 @@ export default function BooksManagement({ onNavigateHome }) {
                                 )}
                             </div>
 
+                            {formError && (
+                                <p className="text-xs text-[#ba1a1a] bg-[#ffdad6] px-3 py-2 rounded-lg">
+                                    {formError}
+                                </p>
+                            )}
+
                             <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#e1f1ec]">
                                 <button
                                     type="button"
@@ -896,6 +909,11 @@ export default function BooksManagement({ onNavigateHome }) {
                                     className="p-3 bg-[#e7f7f2] rounded-lg text-[#101e1b] text-[14px] focus:bg-white focus:ring-2 focus:ring-[#234b4a] outline-none resize-none"
                                 />
                             </div>
+                            {formError && (
+                                <p className="text-xs text-[#ba1a1a] bg-[#ffdad6] px-3 py-2 rounded-lg">
+                                    {formError}
+                                </p>
+                            )}
                             <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#e1f1ec]">
                                 <button
                                     type="button"

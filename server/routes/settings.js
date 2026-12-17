@@ -89,11 +89,18 @@ router.get('/settings', requireAuth, requireAdmin, (req, res) => {
 
 router.put('/profile', requireAuth, requireAdmin, (req, res) => {
     const name = String(req.body?.name || req.user.users_name).trim()
-    const email = String(req.body?.email || req.user.email).trim()
+    const email = String(req.body?.email || req.user.email).trim().toLowerCase()
     const phone = String(req.body?.phone ?? req.user.phone).trim()
 
     if (!name || !email) {
         return res.status(400).json({ error: 'الاسم والبريد الإلكتروني مطلوبان' })
+    }
+
+    const emailConflict = db
+        .prepare(`SELECT usersID FROM users WHERE LOWER(email) = LOWER(?) AND usersID != ?`)
+        .get(email, req.user.usersID)
+    if (emailConflict) {
+        return res.status(409).json({ error: 'البريد الإلكتروني مستخدم في حساب آخر بالفعل' })
     }
 
     const parts = name.split(' ')

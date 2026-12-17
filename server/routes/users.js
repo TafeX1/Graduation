@@ -43,9 +43,20 @@ router.put('/:id', requireAuth, requireAdmin, (req, res) => {
     const firstName = String(req.body?.firstName ?? existing.first_name).trim()
     const lastName = String(req.body?.lastName ?? existing.last_name).trim()
     const fullName = `${firstName} ${lastName}`.trim()
-    const email = String(req.body?.email ?? existing.email).trim()
+    const email = String(req.body?.email ?? existing.email).trim().toLowerCase()
     const phone = String(req.body?.phone ?? existing.phone).trim()
     const age = Number(req.body?.age ?? existing.age) || existing.age
+
+    if (!firstName || !lastName || !email) {
+        return res.status(400).json({ error: 'الاسم والبريد الإلكتروني مطلوبان' })
+    }
+
+    const emailConflict = db
+        .prepare(`SELECT usersID FROM users WHERE LOWER(email) = LOWER(?) AND usersID != ?`)
+        .get(email, id)
+    if (emailConflict) {
+        return res.status(409).json({ error: 'البريد الإلكتروني مستخدم في حساب آخر بالفعل' })
+    }
 
     db.prepare(
         `UPDATE users

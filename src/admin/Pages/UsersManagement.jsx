@@ -21,6 +21,7 @@ export default function UsersManagement({ onNavigateHome }) {
     const [currentPage, setCurrentPage] = useState(1)
     const [viewUser, setViewUser] = useState(null)
     const [editUser, setEditUser] = useState(null)
+    const [editError, setEditError] = useState('')
     const [deleteUser, setDeleteUser] = useState(null)
 
     useEffect(() => {
@@ -58,6 +59,7 @@ export default function UsersManagement({ onNavigateHome }) {
         e.preventDefault()
         if (!editUser) return
         try {
+            setEditError('')
             const data = await apiRequest(`/api/users/${editUser.id}`, {
                 method: 'PUT',
                 body: JSON.stringify(editUser),
@@ -66,8 +68,8 @@ export default function UsersManagement({ onNavigateHome }) {
                 setUsers((prev) => prev.map((u) => (u.id === editUser.id ? data.user : u)))
             }
             setEditUser(null)
-        } catch {
-            // keep modal open
+        } catch (err) {
+            setEditError(err.message)
         }
     }
 
@@ -206,7 +208,10 @@ export default function UsersManagement({ onNavigateHome }) {
                                                 </button>
                                                 <button
                                                     type="button"
-                                                    onClick={() => setEditUser({ ...user })}
+                                                    onClick={() => {
+                                                        setEditError('')
+                                                        setEditUser({ ...user })
+                                                    }}
                                                     title="تعديل"
                                                     className="w-9 h-9 rounded-lg text-teal-600 hover:text-teal-800 hover:bg-[#e1f1ec] transition-all flex items-center justify-center cursor-pointer"
                                                 >
@@ -484,20 +489,21 @@ export default function UsersManagement({ onNavigateHome }) {
                                 </div>
                                 <div className="flex flex-col gap-1">
                                     <label className="text-[13px] font-medium text-[#101e1b]">
-                                        دور المستخدم
+                                        نوع الحساب
                                     </label>
-                                    <select
-                                        value={editUser.role}
-                                        onChange={(e) =>
-                                            setEditUser((prev) => ({ ...prev, role: e.target.value }))
-                                        }
-                                        className="p-2.5 bg-[#e7f7f2] rounded-lg text-[14px] text-[#101e1b] focus:outline-none focus:ring-2 focus:ring-[#073434]/20"
-                                    >
-                                        <option value="user">مستخدم عادي</option>
-                                        <option value="admin">مسؤول (Admin)</option>
-                                    </select>
+                                    <div className="p-2.5 bg-[#e7f7f2]/70 rounded-lg text-[13px] font-medium text-[#414848]">
+                                        {editUser.role === 'admin'
+                                            ? 'مسؤول النظام الرئيسي (حساب واحد فقط)'
+                                            : 'مستخدم عادي (قارئ)'}
+                                    </div>
                                 </div>
                             </div>
+
+                            {editError && (
+                                <p className="text-xs text-[#ba1a1a] bg-[#ffdad6] px-3 py-2 rounded-lg">
+                                    {editError}
+                                </p>
+                            )}
 
                             <div className="pt-4 flex items-center justify-end gap-2">
                                 <button

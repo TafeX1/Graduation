@@ -147,7 +147,17 @@ router.put('/categories/:id', requireAuth, requireAdmin, (req, res) => {
     const name = String(req.body?.name ?? existing.name).trim()
     const description = String(req.body?.description ?? existing.description).trim()
 
+    if (!name) {
+        return res.status(400).json({ error: 'اسم التصنيف مطلوب' })
+    }
+
     if (name !== existing.name) {
+        const duplicate = db
+            .prepare(`SELECT categoryID FROM categories WHERE name = ? AND categoryID != ?`)
+            .get(name, id)
+        if (duplicate) {
+            return res.status(409).json({ error: 'هذا التصنيف موجود بالفعل' })
+        }
         db.prepare(`UPDATE books SET category = ? WHERE category = ?`).run(name, existing.name)
     }
 

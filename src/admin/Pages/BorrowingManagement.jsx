@@ -97,6 +97,7 @@ export default function BorrowingManagement() {
         activeLoans.find((l) => l.id === Number(selectedLoanId)) || activeLoans[0] || null
 
     const handleOpenReturnFor = (loan) => {
+        setActionError('')
         setSelectedLoanId(loan.id)
         setReturnModalOpen(true)
     }
@@ -192,6 +193,7 @@ export default function BorrowingManagement() {
                         type="button"
                         disabled={activeLoans.length === 0}
                         onClick={() => {
+                            setActionError('')
                             if (activeLoans[0]) setSelectedLoanId(activeLoans[0].id)
                             setReturnModalOpen(true)
                         }}
@@ -203,7 +205,10 @@ export default function BorrowingManagement() {
 
                     <button
                         type="button"
-                        onClick={() => setBorrowModalOpen(true)}
+                        onClick={() => {
+                            setActionError('')
+                            setBorrowModalOpen(true)
+                        }}
                         className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#234B4A] hover:bg-[#1B3B3A] text-white font-semibold text-sm transition-all shadow-sm cursor-pointer"
                     >
                         <Plus className="w-4 h-4 shrink-0" />
@@ -684,6 +689,12 @@ export default function BorrowingManagement() {
                                 </p>
                             </div>
 
+                            {actionError && (
+                                <p className="text-xs text-[#C5221F] bg-[#FCE8E6] border border-red-200 px-3 py-2 rounded-xl">
+                                    {actionError}
+                                </p>
+                            )}
+
                             <div className="pt-3 border-t border-[#E3E9E5] flex items-center justify-end gap-3">
                                 <button
                                     type="button"
@@ -799,6 +810,12 @@ export default function BorrowingManagement() {
                                     مباشرة إلى تبويب سجل العمليات.
                                 </p>
                             </div>
+
+                            {actionError && (
+                                <p className="text-xs text-[#C5221F] bg-[#FCE8E6] border border-red-200 px-3 py-2 rounded-xl">
+                                    {actionError}
+                                </p>
+                            )}
 
                             <div className="pt-3 border-t border-[#E3E9E5] flex items-center justify-end gap-3">
                                 <button

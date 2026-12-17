@@ -563,6 +563,7 @@ export default function AdminDashboard() {
                                         <tbody className="divide-y divide-[#e1f1ec] text-[13px] text-[#101e1b]">
                                             {recentOperations.map((op) => {
                                                 const isBorrow = op.type === 'إعارة'
+                                                const isRejected = op.type === 'مرفوض'
                                                 return (
                                                     <tr
                                                         key={op.id}
@@ -571,14 +572,20 @@ export default function AdminDashboard() {
                                                         <td className="py-4 px-6 whitespace-nowrap">
                                                             <span
                                                                 className={`inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[11px] font-medium ${
-                                                                    isBorrow
-                                                                        ? 'bg-[#dcece7] text-[#073434]'
-                                                                        : 'bg-[#b3ebe1] text-[#366c65]'
+                                                                    isRejected
+                                                                        ? 'bg-[#ffdad6] text-[#93000a]'
+                                                                        : isBorrow
+                                                                          ? 'bg-[#dcece7] text-[#073434]'
+                                                                          : 'bg-[#b3ebe1] text-[#366c65]'
                                                                 }`}
                                                             >
                                                                 <span
                                                                     className={`w-1.5 h-1.5 rounded-full ${
-                                                                        isBorrow ? 'bg-[#073434]' : 'bg-[#316760]'
+                                                                        isRejected
+                                                                            ? 'bg-[#ba1a1a]'
+                                                                            : isBorrow
+                                                                              ? 'bg-[#073434]'
+                                                                              : 'bg-[#316760]'
                                                                     }`}
                                                                 />
                                                                 {op.type}

@@ -144,6 +144,21 @@ router.post('/my/reservations/:id/pickup', requireAuth, (req, res) => {
         return res.status(400).json({ error: 'لا توجد نسخة متاحة للاستلام حالياً' })
     }
 
+    const existingBorrow = db
+        .prepare(
+            `SELECT borrowID, status FROM borrowings
+             WHERE usersID = ? AND booksID = ? AND time_return_data IS NULL`
+        )
+        .get(req.user.usersID, book.booksID)
+    if (existingBorrow) {
+        return res.status(409).json({
+            error:
+                existingBorrow.status === 'قيد المراجعة'
+                    ? 'لديك طلب استعارة قيد المراجعة لهذا الكتاب بالفعل'
+                    : 'هذا الكتاب مستعار لديك بالفعل حالياً',
+        })
+    }
+
     const settingRow = db
         .prepare(`SELECT setting_value FROM library_settings WHERE setting_key = 'loan_duration'`)
         .get()

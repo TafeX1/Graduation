@@ -11,6 +11,7 @@ const DB_PATH = path.join(ROOT_DIR, 'database', 'library.db')
 const SCHEMA_PATH = path.join(ROOT_DIR, 'database', 'schema.sql')
 
 export const db = new DatabaseSync(DB_PATH)
+db.exec('PRAGMA foreign_keys = ON')
 
 export function initDatabase() {
     const schema = fs.readFileSync(SCHEMA_PATH, 'utf8')
